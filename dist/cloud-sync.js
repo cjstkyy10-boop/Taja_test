@@ -253,6 +253,30 @@
       }, { qos: 0 }, important);
     }
 
+    function verifyStudentMetrics(payload, isFinal) {
+      const validStrokes = Math.max(0, Number(payload?.validStrokes) || 0);
+      const teacherElapsed = roomState.startTime
+        ? Math.max(1, (Date.now() - roomState.startTime) / 1000)
+        : Math.max(1, Number(payload?.elapsedSeconds) || 1);
+      const clientElapsed = Number(payload?.elapsedSeconds) || 0;
+
+      // 학생 측정 시간이 선생님 시계와 정상 범위(5초 이내)면 그대로 사용, 시계 오차/이상치면 선생님 시계 기준으로 보정
+      const safeElapsed = (clientElapsed >= 1 && Math.abs(clientElapsed - teacherElapsed) <= 5)
+        ? clientElapsed
+        : teacherElapsed;
+
+      const denom = isFinal ? Math.max(1, safeElapsed) : Math.max(2, safeElapsed);
+      const verifiedCpm = validStrokes > 0
+        ? Math.min(1500, Math.round((validStrokes / denom) * 60))
+        : 0;
+
+      return {
+        validStrokes,
+        elapsedSeconds: Math.max(1, Math.round(safeElapsed)),
+        cpm: verifiedCpm
+      };
+    }
+
     function handleCloudMessage(topic, msg) {
       if (!msg) return;
 
@@ -297,26 +321,28 @@
             passage: roomState.passage,
             status: roomState.status,
             student: studentData,
-            startTime: roomState.startTime
+            startTime: roomState.startTime,
+            elapsedMs: (roomState.status === 'in_progress' && roomState.startTime)
+              ? Math.max(0, Date.now() - roomState.startTime)
+              : 0
           }, senderId, true);
 
           triggerLocalEvent('room:student_list', Array.from(roomState.students.values()));
         } else if (type === 'student:typing_progress') {
           const student = findStudentBySocketId(senderId) || (payload?.studentKey ? roomState.students.get(payload.studentKey) : null);
           if (student && !student.isCompleted && !student.hasSubmitted) {
-            student.progress = payload.progress || 0;
-            student.cpm = payload.cpm || 0;
+            const verified = verifyStudentMetrics(payload, false);
+            student.progress = Math.min(99, Math.max(0, Number(payload.progress) || 0));
+            student.cpm = verified.cpm;
             student.accuracy = payload.accuracy !== undefined ? payload.accuracy : 100;
-            student.typoCount = payload.typoCount || 0;
-            student.validStrokes = payload.validStrokes || 0;
-            student.elapsedSeconds = payload.elapsedSeconds || 0;
+            student.typoCount = Math.max(0, Number(payload.typoCount) || 0);
+            student.validStrokes = verified.validStrokes;
+            student.elapsedSeconds = verified.elapsedSeconds;
 
             triggerLocalEvent('room:student_progress', {
               socketId: student.socketId,
               studentKey: student.studentKey,
               name: student.name,
-              seatNumber: student.seatNumber,
-              avatar: student.avatar,
               progress: student.progress,
               cpm: student.cpm,
               accuracy: student.accuracy,
@@ -343,12 +369,13 @@
               ? Boolean(payload.isCompleted)
               : ((payload.progress || 0) >= 100);
 
-            student.progress = isCompleted ? 100 : Math.min(99, payload.progress || student.progress || 0);
-            student.cpm = payload.cpm || 0;
+            const verified = verifyStudentMetrics(payload, true);
+            student.progress = isCompleted ? 100 : Math.min(99, Number(payload.progress) || student.progress || 0);
+            student.cpm = verified.cpm;
             student.accuracy = payload.accuracy !== undefined ? payload.accuracy : 100;
-            student.typoCount = payload.typoCount || 0;
-            student.validStrokes = payload.validStrokes || 0;
-            student.elapsedSeconds = payload.elapsedSeconds || 0;
+            student.typoCount = Math.max(0, Number(payload.typoCount) || 0);
+            student.validStrokes = verified.validStrokes;
+            student.elapsedSeconds = verified.elapsedSeconds;
             student.isCompleted = isCompleted;
             student.hasSubmitted = true;
             student.finishTime = Date.now();

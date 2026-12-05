@@ -345,8 +345,11 @@
 
       <!-- 학급 전체 성적표 테이블 -->
       <div class="bg-white border-2 border-amber-200 rounded-3xl p-6 space-y-4 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-2xl font-extrabold text-neutral-900">학급 전체 성적표</h3>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <h3 class="text-2xl font-extrabold text-neutral-900">학급 전체 성적표</h3>
+            <span id="results-class-avg-badge" class="text-sm sm:text-base bg-amber-50 text-orange-700 border border-amber-200 px-3.5 py-1 rounded-full font-extrabold">학급 평균 0타/분</span>
+          </div>
           <span class="text-sm text-neutral-500 font-semibold">완주 여부 &gt; 진행률 &gt; 타수(CPM) &gt; 정확도 &gt; 적은 오타수 &gt; 소요시간 기준</span>
         </div>
 
@@ -1186,10 +1189,12 @@
       liveCompletedCount.innerText = completed;
       liveTotalCount.innerText = students.length;
 
-      const activeStudents = students.filter(s => (s.cpm || 0) > 0);
-      if (activeStudents.length > 0) {
-        const totalCpm = activeStudents.reduce((sum, s) => sum + (s.cpm || 0), 0);
-        liveAvgCpm.innerText = Math.round(totalCpm / activeStudents.length);
+      if (students.length > 0) {
+        const totalCpm = students.reduce((sum, s) => {
+          const safeCpm = Math.min(1500, Math.max(0, Number(s.cpm) || 0));
+          return sum + safeCpm;
+        }, 0);
+        liveAvgCpm.innerText = Math.round(totalCpm / students.length);
       } else {
         liveAvgCpm.innerText = 0;
       }
@@ -1197,10 +1202,11 @@
 
     function updateLiveTimer() {
       if (!testStartTime) return;
-      const elapsedSeconds = Math.floor((Date.now() - testStartTime) / 1000);
+      const elapsedSeconds = Math.max(0, Math.floor((Date.now() - testStartTime) / 1000));
       const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
       const secs = String(elapsedSeconds % 60).padStart(2, '0');
       liveTimer.innerText = `${mins}:${secs}`;
+      updateLiveSummary();
     }
 
     btnFinishTest.addEventListener('click', () => {
@@ -1240,6 +1246,18 @@
           if (cp) cp.innerText = '-';
         }
       });
+
+      // 최종 학급 평균 타수 및 평균 정확도 표시
+      const resultsAvgBadge = document.getElementById('results-class-avg-badge');
+      if (resultsAvgBadge) {
+        if (rankings.length > 0) {
+          const avgCpm = Math.round(rankings.reduce((sum, s) => sum + (Number(s.cpm) || 0), 0) / rankings.length);
+          const avgAcc = Math.round(rankings.reduce((sum, s) => sum + (Number(s.accuracy) || 0), 0) / rankings.length);
+          resultsAvgBadge.innerText = `학급 평균 ${avgCpm}타/분 · 평균 정확도 ${avgAcc}%`;
+        } else {
+          resultsAvgBadge.innerText = '학급 평균 0타/분';
+        }
+      }
 
       resultsTableBody.innerHTML = '';
       rankings.forEach(s => {

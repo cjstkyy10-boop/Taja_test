@@ -319,10 +319,33 @@ io.on('connection', (socket) => {
         passage: room.passage,
         status: room.status,
         student: studentData,
-        startTime: room.startTime
+        startTime: room.startTime,
+        elapsedMs: (room.status === 'in_progress' && room.startTime)
+          ? Math.max(0, Date.now() - room.startTime)
+          : 0
       });
     }
   });
+
+  function verifyMetrics(room, data, isFinal) {
+    const validStrokes = Math.max(0, Number(data?.validStrokes) || 0);
+    const serverElapsed = room.startTime
+      ? Math.max(1, (Date.now() - room.startTime) / 1000)
+      : Math.max(1, Number(data?.elapsedSeconds) || 1);
+    const clientElapsed = Number(data?.elapsedSeconds) || 0;
+    const safeElapsed = (clientElapsed >= 1 && Math.abs(clientElapsed - serverElapsed) <= 5)
+      ? clientElapsed
+      : serverElapsed;
+    const denom = isFinal ? Math.max(1, safeElapsed) : Math.max(2, safeElapsed);
+    const cpm = validStrokes > 0
+      ? Math.min(1500, Math.round((validStrokes / denom) * 60))
+      : 0;
+    return {
+      validStrokes,
+      elapsedSeconds: Math.max(1, Math.round(safeElapsed)),
+      cpm
+    };
+  }
 
   // 8. [학생] 실시간 타이핑 진행 보고
   socket.on('student:typing_progress', (data) => {
@@ -331,21 +354,21 @@ io.on('connection', (socket) => {
     if (room.status !== 'in_progress') return;
 
     const student = room.students.get(socket.id);
-    if (!student || student.isCompleted) return;
+    if (!student || student.isCompleted || student.hasSubmitted) return;
 
-    student.progress = data.progress || 0;
-    student.cpm = data.cpm || 0;
+    const verified = verifyMetrics(room, data, false);
+    student.progress = Math.min(99, Math.max(0, Number(data.progress) || 0));
+    student.cpm = verified.cpm;
     student.accuracy = data.accuracy !== undefined ? data.accuracy : 100;
-    student.typoCount = data.typoCount || 0;
-    student.validStrokes = data.validStrokes || 0;
-    student.elapsedSeconds = data.elapsedSeconds || 0;
+    student.typoCount = Math.max(0, Number(data.typoCount) || 0);
+    student.validStrokes = verified.validStrokes;
+    student.elapsedSeconds = verified.elapsedSeconds;
 
     // 선생님 화면으로 학생의 진행 상황 실시간 업데이트
     io.to(room.teacherSocketId).emit('room:student_progress', {
       socketId: socket.id,
+      studentKey: student.studentKey || student.name,
       name: student.name,
-      seatNumber: student.seatNumber,
-      avatar: student.avatar,
       progress: student.progress,
       cpm: student.cpm,
       accuracy: student.accuracy,
@@ -372,12 +395,13 @@ io.on('connection', (socket) => {
       ? Boolean(data.isCompleted)
       : ((data.progress || 0) >= 100);
 
-    student.progress = isCompleted ? 100 : Math.min(99, data.progress || student.progress || 0);
-    student.cpm = data.cpm || 0;
+    const verified = verifyMetrics(room, data, true);
+    student.progress = isCompleted ? 100 : Math.min(99, Number(data.progress) || student.progress || 0);
+    student.cpm = verified.cpm;
     student.accuracy = data.accuracy !== undefined ? data.accuracy : 100;
-    student.typoCount = data.typoCount || 0;
-    student.validStrokes = data.validStrokes || 0;
-    student.elapsedSeconds = data.elapsedSeconds || 0;
+    student.typoCount = Math.max(0, Number(data.typoCount) || 0);
+    student.validStrokes = verified.validStrokes;
+    student.elapsedSeconds = verified.elapsedSeconds;
     student.isCompleted = isCompleted;
     student.hasSubmitted = true;
     student.finishTime = Date.now();
@@ -390,7 +414,7 @@ io.on('connection', (socket) => {
       student.rank = null;
     }
 
-    console.log(`[방 ${currentRoomPin}] 학생 제출! ${student.seatNumber}번 ${student.name} - ${student.cpm}타/분, 정확도 ${student.accuracy}%, 오타 ${student.typoCount}개 (${isCompleted ? `완주 ${student.rank}위` : `미완주 ${student.progress}%`})`);
+    console.log(`[방 ${currentRoomPin}] 학생 제출! ${student.name} - ${student.cpm}타/분, 정확도 ${student.accuracy}%, 오타 ${student.typoCount}개 (${isCompleted ? `완주 ${student.rank}위` : `미완주 ${student.progress}%`})`);
 
     // 학생에게 본인 최종 결과 전송
     if (callback) {

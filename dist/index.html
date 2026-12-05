@@ -409,10 +409,28 @@
     let myStudent = null;
     let currentPassage = null;
     let timerInterval = null;
-    let startTime = null;
+    let testStartPerf = 0; // 학생 기기 자체 단조 시계 (선생님 PC와의 시간 오차 완전 제거!)
     let lastProgressEmitTime = 0;
     let isTestRunning = false;
     let latestFinalRankings = null;
+
+    function getRawElapsedSeconds() {
+      if (!testStartPerf) return 0;
+      return Math.max(0, (performance.now() - testStartPerf) / 1000);
+    }
+
+    function getSafeElapsedSeconds(isLiveDisplay = false) {
+      const raw = getRawElapsedSeconds();
+      // 실시간 입력 초반(1~2초)에 타수가 과도하게 튀는 현상 방지
+      return isLiveDisplay ? Math.max(2, raw) : Math.max(1, raw);
+    }
+
+    // 복사·붙여넣기 및 드래그 드롭 부정 입력 방지
+    function preventPasteCheat(el) {
+      if (!el) return;
+      el.addEventListener('paste', (e) => e.preventDefault());
+      el.addEventListener('drop', (e) => e.preventDefault());
+    }
 
     // 낱말 모드 상태 관리
     let wordList = [];
@@ -516,9 +534,9 @@
         setTimeout(() => countdownNumber.classList.remove('scale-110'), 180);
       });
 
-      socket.on('room:test_started', ({ startTime: serverStartTime }) => {
+      socket.on('room:test_started', () => {
         overlayCountdown.classList.add('hidden');
-        startTypingTest(serverStartTime);
+        startTypingTest(0);
       });
 
       socket.on('room:reset', ({ passage }) => {
@@ -574,7 +592,7 @@
           showWaitingScreen(currentPassage);
 
           if (res.status === 'in_progress') {
-            startTypingTest(res.startTime);
+            startTypingTest(res.elapsedMs || 0);
           }
         });
       } else {
@@ -588,7 +606,7 @@
         currentPassage = defaultPreset;
         currentRoom = pin;
         updateHeaderBadge(myStudent);
-        startTypingTest(Date.now());
+        startTypingTest(0);
       }
     });
 
@@ -620,10 +638,14 @@
       }
     }
 
-    function startTypingTest(serverStartTime) {
+    function startTypingTest(initialElapsedMs = 0) {
       isTestRunning = true;
       latestFinalRankings = null;
-      startTime = serverStartTime || Date.now();
+      // 선생님 PC 시계(Date.now)를 직접 빼지 않고, 학생 기기의 단조 시계(performance.now)로 정확하게 측정
+      const safeOffset = (typeof initialElapsedMs === 'number' && initialElapsedMs > 0 && initialElapsedMs < 3600000)
+        ? initialElapsedMs
+        : 0;
+      testStartPerf = performance.now() - safeOffset;
       lastProgressEmitTime = 0;
 
       screenJoin.classList.add('hidden');
@@ -725,8 +747,9 @@
         liveTotalChars += trimmed.length;
       }
 
-      const elapsedSeconds = Math.max(0.5, (Date.now() - startTime) / 1000);
-      const cpm = HangulUtil.calculateCPM(liveValidStrokes, elapsedSeconds);
+      const isCompleted = currentWordIndex >= wordList.length;
+      const elapsedSeconds = getSafeElapsedSeconds(!isCompleted);
+      const cpm = Math.min(1500, HangulUtil.calculateCPM(liveValidStrokes, elapsedSeconds));
       const accuracy = liveTotalChars > 0
         ? Math.max(0, Math.round(((liveTotalChars - liveTypoCount) / liveTotalChars) * 100))
         : 100;
@@ -950,23 +973,27 @@
         .replace(/'/g, '&#039;');
     }
 
+    preventPasteCheat(typingInput);
+    preventPasteCheat(wordTypingInput);
+
     typingInput.addEventListener('input', () => {
       if (!isTestRunning || !currentPassage || isWordMode(currentPassage)) return;
 
       const inputText = typingInput.value;
       const comp = updatePassageHighlight(currentPassage.content, inputText);
 
-      const elapsedSeconds = Math.max(0.5, (Date.now() - startTime) / 1000);
-      const cpm = HangulUtil.calculateCPM(comp.validStrokes, elapsedSeconds);
+      const isFinishing = Boolean(comp.isCompleted && inputText.length >= currentPassage.content.length);
+      const elapsedSeconds = getSafeElapsedSeconds(!isFinishing);
+      const cpm = Math.min(1500, HangulUtil.calculateCPM(comp.validStrokes, elapsedSeconds));
 
-      statCpm.innerHTML = `${cpm} <span class="text-sm font-bold text-neutral-500">타/분</span>`;
-      statTypo.innerHTML = `${comp.typoCount} <span class="text-sm font-bold text-neutral-500">개</span>`;
-      statAccuracy.innerHTML = `${comp.accuracy}<span class="text-sm font-bold text-neutral-500">%</span>`;
+      statCpm.innerHTML = `${cpm} <span class="text-sm font-bold text-emerald-700">타/분</span>`;
+      statTypo.innerHTML = `${comp.typoCount} <span class="text-sm font-bold text-rose-600">개</span>`;
+      statAccuracy.innerHTML = `${comp.accuracy}<span class="text-sm font-bold text-amber-700">%</span>`;
       statProgressText.innerText = `${comp.progress}% (${Math.min(inputText.length, currentPassage.content.length)} / ${currentPassage.content.length}자)`;
       statProgressBar.style.width = `${comp.progress}%`;
 
       const now = Date.now();
-      if (now - lastProgressEmitTime > 300) {
+      if (!isFinishing && now - lastProgressEmitTime > 300) {
         lastProgressEmitTime = now;
         if (socket) {
           socket.emit('student:typing_progress', {
@@ -975,27 +1002,48 @@
             accuracy: comp.accuracy,
             typoCount: comp.typoCount,
             validStrokes: comp.validStrokes,
-            elapsedSeconds: Math.round(elapsedSeconds)
+            elapsedSeconds: Math.round(getRawElapsedSeconds())
           });
         }
       }
 
-      if (comp.isCompleted && inputText.length >= currentPassage.content.length) {
-        finishAndSubmitTest(comp, cpm, elapsedSeconds);
+      if (isFinishing) {
+        finishAndSubmitTest(comp, cpm, getSafeElapsedSeconds(false));
       }
     });
 
     function updateStatsAndTimer() {
-      if (!isTestRunning) return;
-      const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
-      const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
-      const secs = String(elapsedSeconds % 60).padStart(2, '0');
+      if (!isTestRunning || !currentPassage) return;
+      const rawSec = Math.floor(getRawElapsedSeconds());
+      const mins = String(Math.floor(rawSec / 60)).padStart(2, '0');
+      const secs = String(rawSec % 60).padStart(2, '0');
       statTimer.innerText = `${mins}:${secs}`;
+
+      // 입력을 잠시 멈췄을 때도 실제 시간 흐름에 맞게 타수를 정확하게 재계산
+      const { comp, cpm } = collectCurrentMetrics(true);
+      statCpm.innerHTML = `${cpm} <span class="text-sm font-bold text-emerald-700">타/분</span>`;
+
+      const now = Date.now();
+      if (now - lastProgressEmitTime > 1500) {
+        lastProgressEmitTime = now;
+        if (socket) {
+          socket.emit('student:typing_progress', {
+            progress: comp.progress,
+            cpm,
+            accuracy: comp.accuracy,
+            typoCount: comp.typoCount,
+            validStrokes: comp.validStrokes,
+            elapsedSeconds: rawSec
+          });
+        }
+      }
     }
 
-    function collectCurrentMetrics() {
+    function collectCurrentMetrics(isLiveDisplay = false) {
       if (isWordMode(currentPassage)) {
         const m = getCurrentWordMetrics(wordTypingInput ? wordTypingInput.value : '');
+        const sec = getSafeElapsedSeconds(isLiveDisplay && !m.isCompleted);
+        const cpm = Math.min(1500, HangulUtil.calculateCPM(m.validStrokes, sec));
         return {
           comp: {
             progress: m.progress,
@@ -1004,21 +1052,21 @@
             validStrokes: m.validStrokes,
             isCompleted: m.isCompleted
           },
-          cpm: m.cpm,
-          elapsedSeconds: m.elapsedSeconds
+          cpm,
+          elapsedSeconds: sec
         };
       }
       const inputText = typingInput.value;
       const comp = HangulUtil.compareText(currentPassage.content, inputText);
-      const elapsedSeconds = Math.max(1, (Date.now() - startTime) / 1000);
-      const cpm = HangulUtil.calculateCPM(comp.validStrokes, elapsedSeconds);
+      const elapsedSeconds = getSafeElapsedSeconds(isLiveDisplay);
+      const cpm = Math.min(1500, HangulUtil.calculateCPM(comp.validStrokes, elapsedSeconds));
       return { comp, cpm, elapsedSeconds };
     }
 
     btnManualSubmit.addEventListener('click', () => {
       if (!isTestRunning) return;
       if (confirm('현재 상태로 시험을 제출하시겠습니까?')) {
-        const { comp, cpm, elapsedSeconds } = collectCurrentMetrics();
+        const { comp, cpm, elapsedSeconds } = collectCurrentMetrics(false);
         finishAndSubmitTest(comp, cpm, elapsedSeconds);
       }
     });
@@ -1030,31 +1078,34 @@
       typingInput.disabled = true;
       if (wordTypingInput) wordTypingInput.disabled = true;
 
-      const finalElapsed = Math.round(elapsedSeconds);
+      const finalElapsed = Math.max(1, Math.round(elapsedSeconds));
+      const finalCpm = Math.min(1500, HangulUtil.calculateCPM(comp.validStrokes, Math.max(1, elapsedSeconds)));
       const isCompleted = Boolean(comp.isCompleted);
 
       if (socket) {
         socket.emit('student:submit_test', {
           progress: isCompleted ? 100 : Math.min(99, comp.progress || 0),
-          cpm,
+          cpm: finalCpm,
           accuracy: comp.accuracy,
           typoCount: comp.typoCount,
           validStrokes: comp.validStrokes,
           elapsedSeconds: finalElapsed,
           isCompleted
         }, (res) => {
+          const syncedCpm = (res && res.student && typeof res.student.cpm === 'number') ? res.student.cpm : finalCpm;
+          const syncedTime = (res && res.student && typeof res.student.elapsedSeconds === 'number') ? res.student.elapsedSeconds : finalElapsed;
           showResultScreen({
-            cpm,
+            cpm: syncedCpm,
             accuracy: comp.accuracy,
             typoCount: comp.typoCount,
-            elapsedSeconds: finalElapsed,
+            elapsedSeconds: syncedTime,
             rank: res?.rank || null,
             isCompleted
           });
         });
       } else {
         showResultScreen({
-          cpm,
+          cpm: finalCpm,
           accuracy: comp.accuracy,
           typoCount: comp.typoCount,
           elapsedSeconds: finalElapsed,

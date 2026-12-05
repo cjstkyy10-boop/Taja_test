@@ -17,15 +17,19 @@
   <style>
     body {
       font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-      background-color: #ffffff;
-      color: #111827;
+      background-color: #fffdf8;
+      color: #1f2937;
+    }
+    .pastel-ribbon {
+      height: 6px;
+      background: linear-gradient(90deg, #fda4af 0%, #fde047 25%, #6ee7b7 50%, #7dd3fc 75%, #c4b5fd 100%);
     }
     .racing-track {
       transition: width 0.25s ease-out;
     }
   </style>
 </head>
-<body class="bg-white text-neutral-900 min-h-screen flex flex-col justify-between">
+<body class="text-neutral-900 min-h-screen flex flex-col justify-between">
   <script>
     if (sessionStorage.getItem('teacher_auth_passed') === 'true') {
       document.write('<style>#teacher-lock-overlay { display: none !important; }</style>');
@@ -33,11 +37,16 @@
   </script>
 
   <!-- 선생님 전용 비밀번호 잠금 화면 (비밀번호: 4321) -->
-  <div id="teacher-lock-overlay" class="fixed inset-0 z-50 bg-white flex items-center justify-center p-4">
-    <div class="bg-white border-2 border-neutral-200 rounded-2xl p-8 sm:p-10 max-w-md w-full shadow-lg text-center space-y-6">
+  <div id="teacher-lock-overlay" class="fixed inset-0 z-50 bg-[#fffdf8] flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-amber-200 rounded-3xl p-8 sm:p-10 max-w-md w-full shadow-lg text-center space-y-5">
+      <img
+        src="./images/typing-banner.jpg"
+        alt="한글 타자 경시대회 일러스트"
+        class="w-full max-w-xs mx-auto rounded-2xl object-contain"
+      />
       <div>
-        <h2 class="text-3xl font-extrabold text-neutral-950 tracking-tight">선생님 관리자 인증</h2>
-        <p class="text-base text-neutral-600 mt-2">관리자 화면에 접속하려면 비밀번호를 입력하세요.</p>
+        <h2 class="text-3xl font-extrabold text-neutral-900 tracking-tight">선생님 관리자 인증</h2>
+        <p class="text-base text-neutral-600 mt-1.5">관리자 화면에 접속하려면 비밀번호를 입력하세요.</p>
       </div>
 
       <form id="form-teacher-auth" class="space-y-4">
@@ -47,24 +56,24 @@
           maxlength="10"
           placeholder="비밀번호 4자리"
           autocomplete="current-password"
-          class="w-full bg-white border-2 border-neutral-300 focus:border-blue-600 text-center text-3xl font-mono tracking-widest text-neutral-950 rounded-xl py-3.5 px-4 focus:outline-none transition placeholder:text-neutral-400 placeholder:text-base placeholder:tracking-normal"
+          class="w-full bg-amber-50/40 border-2 border-amber-300 focus:border-orange-500 text-center text-3xl font-mono tracking-widest text-neutral-950 rounded-2xl py-3.5 px-4 focus:outline-none transition placeholder:text-neutral-400 placeholder:text-base placeholder:tracking-normal"
           autofocus
           required
         />
-        <p id="auth-error-msg" style="display: none;" class="text-sm text-red-600 font-bold">
+        <p id="auth-error-msg" style="display: none;" class="text-sm text-rose-600 font-bold">
           비밀번호가 일치하지 않습니다. 다시 입력해 주세요.
         </p>
 
         <button
           type="submit"
-          class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition text-lg cursor-pointer"
+          class="w-full py-3.5 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-2xl transition text-lg cursor-pointer"
         >
           확인
         </button>
       </form>
 
-      <div class="pt-3 border-t border-neutral-200">
-        <a href="./index.html" class="text-sm font-semibold text-neutral-500 hover:text-neutral-900 transition">
+      <div class="pt-3 border-t border-amber-100">
+        <a href="./index.html" class="text-sm font-semibold text-neutral-500 hover:text-orange-600 transition">
           학생 시험 화면으로 돌아가기
         </a>
       </div>
@@ -72,27 +81,28 @@
   </div>
 
   <!-- 상단 네비게이션 헤더 -->
-  <header class="bg-white border-b border-neutral-200 px-6 py-4 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+  <header class="bg-white border-b-2 border-amber-100 sticky top-0 z-30">
+    <div class="pastel-ribbon"></div>
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-neutral-950 tracking-tight">한글 타자 경시대회</h1>
-        <span class="text-sm bg-neutral-100 text-neutral-700 font-bold px-3 py-1 rounded-md border border-neutral-200">선생님 관리</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight">한글 타자 경시대회</h1>
+        <span class="text-sm bg-amber-100 text-amber-900 font-bold px-3.5 py-1 rounded-full border border-amber-200">선생님 관리</span>
       </div>
 
       <div class="flex items-center gap-3">
-        <a href="./index.html" target="_blank" class="text-sm font-bold bg-white hover:bg-neutral-100 text-neutral-700 px-4 py-2 rounded-lg border border-neutral-300 transition">
+        <a href="./index.html" target="_blank" class="text-sm font-bold bg-white hover:bg-sky-50 text-sky-800 px-4 py-2 rounded-full border-2 border-sky-200 transition">
           학생 화면 열기
         </a>
 
-        <div class="bg-neutral-50 border border-neutral-200 px-4 py-2 rounded-xl flex items-center gap-2.5">
-          <span class="text-sm text-neutral-600 font-bold">참가 학생</span>
-          <span class="text-2xl font-black text-blue-700">
-            <span id="header-student-count">0</span><span class="text-base font-bold text-neutral-500 ml-0.5">명</span>
+        <div class="bg-amber-50 border-2 border-amber-200 px-4 py-1.5 rounded-full flex items-center gap-2">
+          <span class="text-sm text-amber-900 font-bold">참가 학생</span>
+          <span class="text-2xl font-black text-orange-600">
+            <span id="header-student-count">0</span><span class="text-base font-bold text-amber-800 ml-0.5">명</span>
           </span>
         </div>
 
-        <div id="conn-indicator" class="flex items-center gap-2 text-sm font-bold px-3.5 py-2 rounded-xl bg-neutral-50 text-neutral-700 border border-neutral-200">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+        <div id="conn-indicator" class="flex items-center gap-2 text-sm font-bold px-3.5 py-2 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
           <span>정상 연결</span>
         </div>
       </div>
@@ -105,53 +115,59 @@
     <!-- 1단계: 대기실 및 참가자 관리 화면 -->
     <div id="teacher-view-waiting" class="space-y-6">
 
-      <!-- 상단 PIN 코드 및 학생 접속 안내 -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 sm:p-8 rounded-2xl border-2 border-neutral-200">
-        <!-- 왼쪽: 접속 주소 안내 -->
-        <div class="flex flex-col justify-center space-y-3">
-          <div class="text-sm font-bold text-neutral-500">학생 접속 주소</div>
-          <h2 class="text-xl font-extrabold text-neutral-950">브라우저 주소창에 아래 주소를 입력하세요</h2>
-          <div id="join-urls-container" class="space-y-2">
-            <div class="bg-neutral-50 border border-neutral-300 px-4 py-3 rounded-xl text-lg font-mono font-bold text-neutral-900">
-              http://localhost:3000
+      <!-- 상단 PIN 코드, 일러스트 및 학생 접속 안내 -->
+      <div class="bg-white p-6 sm:p-8 rounded-3xl border-2 border-amber-200 shadow-sm space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- 왼쪽: 따뜻한 동화 일러스트 + 접속 주소 -->
+          <div class="lg:col-span-5 flex flex-col justify-center space-y-3">
+            <img
+              src="./images/typing-banner.jpg"
+              alt="초등학생 한글 타자 경시대회 일러스트"
+              class="w-full max-w-sm rounded-2xl object-contain"
+            />
+            <div class="text-sm font-bold text-orange-600">학생 접속 주소</div>
+            <div id="join-urls-container" class="space-y-2">
+              <div class="bg-sky-50 border-2 border-sky-200 px-4 py-3 rounded-2xl text-lg font-mono font-bold text-sky-950">
+                http://localhost:3000
+              </div>
             </div>
+            <p class="text-sm text-neutral-500">주소에 접속해 오른쪽 6자리 방 번호와 본인 이름을 입력하면 입장됩니다.</p>
           </div>
-          <p class="text-sm text-neutral-500">주소에 접속한 뒤 오른쪽 방 번호와 이름을 입력하면 입장됩니다.</p>
-        </div>
 
-        <!-- 가운데: 초대형 PIN 코드 -->
-        <div class="flex flex-col items-center justify-center p-6 bg-neutral-50 border-2 border-neutral-300 rounded-2xl text-center">
-          <span class="text-base font-bold text-neutral-600">참여 방 번호 (PIN)</span>
-          <div id="display-pin" class="text-6xl sm:text-7xl font-black font-mono tracking-widest text-blue-700 my-2">
-            ------
+          <!-- 가운데: 초대형 PIN 코드 -->
+          <div class="lg:col-span-4 flex flex-col items-center justify-center p-7 bg-amber-50 border-2 border-amber-300 rounded-3xl text-center">
+            <span class="text-base font-extrabold text-amber-900">참여 방 번호 (PIN)</span>
+            <div id="display-pin" class="text-6xl sm:text-7xl font-black font-mono tracking-widest text-orange-600 my-3">
+              ------
+            </div>
+            <span class="text-sm font-bold text-amber-800">학생 화면에 이 6자리 숫자를 입력하세요</span>
           </div>
-          <span class="text-sm font-medium text-neutral-500">학생 화면에 이 6자리 숫자를 입력합니다</span>
-        </div>
 
-        <!-- 오른쪽: QR 코드 -->
-        <div class="flex flex-col justify-center items-center lg:items-end">
-          <div class="bg-white p-4 rounded-xl border-2 border-neutral-200 text-center">
-            <div id="qrcode-container" class="w-32 h-32 flex items-center justify-center"></div>
-            <div class="text-xs font-bold text-neutral-600 mt-2">QR 코드로 바로 접속</div>
+          <!-- 오른쪽: QR 코드 -->
+          <div class="lg:col-span-3 flex flex-col justify-center items-center lg:items-end">
+            <div class="bg-white p-4 rounded-2xl border-2 border-sky-200 text-center shadow-sm">
+              <div id="qrcode-container" class="w-32 h-32 flex items-center justify-center"></div>
+              <div class="text-xs font-bold text-sky-900 mt-2">QR 코드로 바로 접속</div>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- 모드 / 지문 선택 바 및 시험 시작 컨트롤러 -->
-      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="bg-white border-2 border-sky-200 rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
         <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[320px]">
-          <div class="inline-flex bg-neutral-100 p-1 rounded-xl border border-neutral-200">
+          <div class="inline-flex bg-amber-50 p-1 rounded-2xl border border-amber-200">
             <button
               type="button"
               id="btn-mode-passage"
-              class="px-4 py-2.5 rounded-lg text-base font-bold transition bg-neutral-900 text-white cursor-pointer"
+              class="px-4 py-2.5 rounded-xl text-base font-extrabold transition bg-sky-500 text-white cursor-pointer"
             >
               긴 글 검정
             </button>
             <button
               type="button"
               id="btn-mode-words"
-              class="px-4 py-2.5 rounded-lg text-base font-bold transition text-neutral-600 hover:text-neutral-950 cursor-pointer"
+              class="px-4 py-2.5 rounded-xl text-base font-extrabold transition text-neutral-600 hover:text-neutral-900 cursor-pointer"
             >
               낱말 검정
             </button>
@@ -159,22 +175,22 @@
 
           <select
             id="select-preset"
-            class="bg-white border-2 border-neutral-300 text-neutral-950 text-base font-bold rounded-xl px-4 py-2.5 focus:outline-none focus:border-blue-600 cursor-pointer"
+            class="bg-white border-2 border-sky-200 text-neutral-900 text-base font-bold rounded-2xl px-4 py-2.5 focus:outline-none focus:border-orange-500 cursor-pointer"
           ></select>
 
           <button
             type="button"
             id="btn-custom-passage"
-            class="px-4 py-2.5 bg-white hover:bg-neutral-100 text-neutral-800 text-sm font-bold rounded-xl border-2 border-neutral-300 transition cursor-pointer"
+            class="px-4 py-2.5 bg-white hover:bg-amber-50 text-neutral-800 text-sm font-bold rounded-2xl border-2 border-amber-200 transition cursor-pointer"
           >
             <span id="btn-custom-passage-label">직접 입력/수정</span>
           </button>
         </div>
 
         <div class="flex items-center gap-3">
-          <div class="flex items-center gap-2 text-sm font-bold text-neutral-700 bg-neutral-50 px-3.5 py-2.5 rounded-xl border border-neutral-200">
+          <div class="flex items-center gap-2 text-sm font-bold text-neutral-700 bg-amber-50 px-3.5 py-2.5 rounded-2xl border border-amber-200">
             <span>카운트다운</span>
-            <select id="select-countdown-sec" class="bg-white text-neutral-950 font-extrabold border border-neutral-300 rounded-lg px-2 py-0.5 focus:outline-none">
+            <select id="select-countdown-sec" class="bg-white text-neutral-900 font-extrabold border border-amber-300 rounded-lg px-2 py-0.5 focus:outline-none">
               <option value="3" selected>3초</option>
               <option value="5">5초</option>
             </select>
@@ -182,7 +198,7 @@
 
           <button
             id="btn-start-test"
-            class="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-extrabold text-xl rounded-xl transition cursor-pointer"
+            class="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-extrabold text-xl rounded-2xl shadow-sm transition cursor-pointer"
           >
             시험 시작하기
           </button>
@@ -190,12 +206,12 @@
       </div>
 
       <!-- 현재 선택된 지문 / 낱말 미리보기 -->
-      <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-5">
+      <div class="bg-white border-2 border-amber-100 rounded-3xl p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600 mb-2 font-bold">
           <span id="preview-passage-info" class="text-neutral-900">지문 정보 로딩 중...</span>
-          <span id="preview-mode-hint" class="text-neutral-500">학생들에게 이 내용이 출제됩니다</span>
+          <span id="preview-mode-hint" class="text-orange-600">학생들에게 이 내용이 출제됩니다</span>
         </div>
-        <div id="preview-passage-content" class="text-neutral-900 font-medium leading-relaxed text-lg bg-white p-4 rounded-xl border border-neutral-200">
+        <div id="preview-passage-content" class="text-neutral-900 font-medium leading-relaxed text-lg bg-[#fffdf8] p-4 rounded-2xl border border-amber-200">
           내용 불러오는 중...
         </div>
       </div>
@@ -203,14 +219,14 @@
       <!-- 접속한 학생 명단 카드 그리드 -->
       <div class="space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-2xl font-extrabold text-neutral-950 flex items-center gap-3">
+          <h3 class="text-2xl font-extrabold text-neutral-900 flex items-center gap-3">
             <span>접속 중인 학생</span>
-            <span id="student-waiting-count-badge" class="text-base bg-neutral-100 text-neutral-800 border border-neutral-300 px-3 py-0.5 rounded-lg font-bold">0명 대기 중</span>
+            <span id="student-waiting-count-badge" class="text-base bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-0.5 rounded-full font-bold">0명 대기 중</span>
           </h3>
           <span class="text-sm text-neutral-500 font-medium">학생 이름에 마우스를 올리면 퇴장시킬 수 있습니다</span>
         </div>
 
-        <div id="empty-students-notice" class="bg-neutral-50 border-2 border-dashed border-neutral-300 rounded-2xl p-12 text-center text-neutral-500">
+        <div id="empty-students-notice" class="bg-white border-2 border-dashed border-amber-300 rounded-3xl p-12 text-center text-neutral-500">
           <div class="text-xl font-extrabold text-neutral-700">아직 접속한 학생이 없습니다</div>
           <p class="text-base text-neutral-500 mt-2">학생들에게 위의 방 번호 6자리와 본인 이름을 입력해 입장하도록 안내하세요.</p>
         </div>
@@ -223,33 +239,33 @@
     <!-- 2단계: 실시간 시험 중계 화면 -->
     <div id="teacher-view-live" class="hidden space-y-6">
 
-      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="bg-white border-2 border-amber-200 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
         <div>
-          <div class="text-sm font-bold text-blue-700">실시간 타자 검정 진행 중</div>
-          <h2 id="live-passage-title" class="text-2xl sm:text-3xl font-extrabold text-neutral-950 mt-0.5">소나기 (황순원)</h2>
+          <div class="text-sm font-bold text-orange-600">실시간 타자 검정 진행 중</div>
+          <h2 id="live-passage-title" class="text-2xl sm:text-3xl font-extrabold text-neutral-900 mt-0.5">소나기 (황순원)</h2>
         </div>
 
-        <div class="flex flex-wrap items-center gap-6">
-          <div class="text-center">
-            <div class="text-sm text-neutral-500 font-bold">경과 시간</div>
-            <div id="live-timer" class="text-3xl font-black font-mono text-neutral-950">00:00</div>
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="bg-sky-50 border border-sky-200 px-4 py-2.5 rounded-2xl text-center">
+            <div class="text-xs text-sky-800 font-bold">경과 시간</div>
+            <div id="live-timer" class="text-3xl font-black font-mono text-sky-950">00:00</div>
           </div>
-          <div class="text-center">
-            <div class="text-sm text-neutral-500 font-bold">완주 현황</div>
-            <div class="text-3xl font-black text-emerald-700">
-              <span id="live-completed-count">0</span> / <span id="live-total-count">0</span><span class="text-base font-bold text-neutral-500">명</span>
+          <div class="bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-2xl text-center">
+            <div class="text-xs text-emerald-800 font-bold">완주 현황</div>
+            <div class="text-3xl font-black text-emerald-800">
+              <span id="live-completed-count">0</span> / <span id="live-total-count">0</span><span class="text-base font-bold text-emerald-700">명</span>
             </div>
           </div>
-          <div class="text-center">
-            <div class="text-sm text-neutral-500 font-bold">학급 평균 타수</div>
-            <div class="text-3xl font-black text-blue-700">
-              <span id="live-avg-cpm">0</span> <span class="text-base font-bold text-neutral-500">타/분</span>
+          <div class="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-2xl text-center">
+            <div class="text-xs text-amber-800 font-bold">학급 평균 타수</div>
+            <div class="text-3xl font-black text-orange-600">
+              <span id="live-avg-cpm">0</span> <span class="text-base font-bold text-amber-800">타/분</span>
             </div>
           </div>
 
           <button
             id="btn-finish-test"
-            class="px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-lg rounded-xl transition cursor-pointer"
+            class="px-6 py-3.5 bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-lg rounded-2xl shadow-sm transition cursor-pointer"
           >
             시험 종료 및 결과 발표
           </button>
@@ -257,9 +273,9 @@
       </div>
 
       <!-- 실시간 학생 진행 현황 -->
-      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 space-y-4">
-        <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
-          <h3 class="text-xl font-extrabold text-neutral-950">실시간 타자 진행 현황</h3>
+      <div class="bg-white border-2 border-sky-200 rounded-3xl p-6 space-y-4 shadow-sm">
+        <div class="flex items-center justify-between pb-3 border-b-2 border-sky-100">
+          <h3 class="text-xl font-extrabold text-neutral-900">실시간 타자 진행 현황</h3>
           <span class="text-sm text-neutral-500 font-medium">학생별 진행률과 타수가 실시간으로 표시됩니다</span>
         </div>
 
@@ -271,23 +287,23 @@
     <!-- 3단계: 최종 결과 및 성적표 화면 -->
     <div id="teacher-view-results" class="hidden space-y-8">
 
-      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="bg-white border-2 border-amber-200 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
         <div>
-          <h2 class="text-3xl font-black text-neutral-950">한글 타자 경시대회 최종 결과</h2>
-          <p class="text-base text-neutral-600 mt-1">모든 학생들의 타자 검정이 종료되었습니다.</p>
+          <h2 class="text-3xl font-black text-neutral-900">한글 타자 경시대회 최종 결과</h2>
+          <p class="text-base text-neutral-600 mt-1">모든 학생들의 타자 검정이 종료되었습니다. 모두 수고했어요!</p>
         </div>
 
         <div class="flex items-center gap-3">
           <button
             id="btn-download-csv"
-            class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition text-base cursor-pointer"
+            class="px-5 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold rounded-2xl transition text-base cursor-pointer"
           >
             성적표 엑셀(CSV) 다운로드
           </button>
 
           <button
             id="btn-reset-contest"
-            class="px-5 py-3 bg-neutral-900 hover:bg-neutral-800 text-white font-bold rounded-xl transition text-base cursor-pointer"
+            class="px-5 py-3 bg-orange-500 hover:bg-orange-600 text-white font-extrabold rounded-2xl transition text-base cursor-pointer"
           >
             다음 시험 준비
           </button>
@@ -295,43 +311,48 @@
       </div>
 
       <!-- 시상대 (1위, 2위, 3위) -->
-      <div id="podium-section" class="bg-white border-2 border-neutral-200 rounded-2xl p-6 sm:p-8">
-        <h3 class="text-center text-2xl font-extrabold text-neutral-950 mb-8">상위 1 · 2 · 3위</h3>
+      <div id="podium-section" class="bg-white border-2 border-amber-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+        <img
+          src="./images/award-trophy.jpg"
+          alt="시상대 트로피 일러스트"
+          class="w-36 h-36 mx-auto mb-2 object-contain"
+        />
+        <h3 class="text-center text-2xl sm:text-3xl font-extrabold text-neutral-900 mb-8">우리 반 1 · 2 · 3위</h3>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl mx-auto items-end">
           <!-- 2위 -->
-          <div id="podium-2" class="order-2 sm:order-1 bg-neutral-50 border-2 border-neutral-300 border-t-8 border-t-neutral-400 rounded-2xl p-6 text-center space-y-2">
-            <div class="inline-block px-3.5 py-1 rounded-full bg-neutral-200 text-neutral-800 font-extrabold text-base">2위</div>
+          <div id="podium-2" class="order-2 sm:order-1 bg-sky-50 border-2 border-sky-200 border-t-8 border-t-sky-400 rounded-3xl p-6 text-center space-y-2">
+            <div class="inline-block px-4 py-1 rounded-full bg-sky-200 text-sky-900 font-extrabold text-base">2위</div>
             <div class="text-2xl sm:text-3xl font-black text-neutral-950 pt-1" id="podium-2-name">참가자 없음</div>
-            <div class="text-lg font-bold text-neutral-700" id="podium-2-cpm">-</div>
+            <div class="text-lg font-bold text-sky-900" id="podium-2-cpm">-</div>
           </div>
 
           <!-- 1위 -->
-          <div id="podium-1" class="order-1 sm:order-2 bg-amber-50/50 border-2 border-amber-400 border-t-8 border-t-amber-500 rounded-2xl p-8 text-center space-y-2 shadow-sm">
-            <div class="inline-block px-4 py-1 rounded-full bg-amber-400 text-neutral-950 font-black text-lg">1위</div>
+          <div id="podium-1" class="order-1 sm:order-2 bg-amber-50 border-2 border-amber-300 border-t-8 border-t-amber-400 rounded-3xl p-8 text-center space-y-2 shadow-sm">
+            <div class="inline-block px-5 py-1 rounded-full bg-amber-400 text-neutral-950 font-black text-lg">1위</div>
             <div class="text-3xl sm:text-4xl font-black text-neutral-950 pt-1" id="podium-1-name">참가자 없음</div>
-            <div class="text-xl font-extrabold text-blue-700" id="podium-1-cpm">-</div>
+            <div class="text-xl font-extrabold text-orange-600" id="podium-1-cpm">-</div>
           </div>
 
           <!-- 3위 -->
-          <div id="podium-3" class="order-3 bg-neutral-50 border-2 border-neutral-300 border-t-8 border-t-amber-700 rounded-2xl p-6 text-center space-y-2">
-            <div class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-base">3위</div>
+          <div id="podium-3" class="order-3 bg-rose-50 border-2 border-rose-200 border-t-8 border-t-rose-300 rounded-3xl p-6 text-center space-y-2">
+            <div class="inline-block px-4 py-1 rounded-full bg-rose-200 text-rose-900 font-extrabold text-base">3위</div>
             <div class="text-2xl sm:text-3xl font-black text-neutral-950 pt-1" id="podium-3-name">참가자 없음</div>
-            <div class="text-lg font-bold text-neutral-700" id="podium-3-cpm">-</div>
+            <div class="text-lg font-bold text-rose-900" id="podium-3-cpm">-</div>
           </div>
         </div>
       </div>
 
       <!-- 학급 전체 성적표 테이블 -->
-      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 space-y-4">
+      <div class="bg-white border-2 border-amber-200 rounded-3xl p-6 space-y-4 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-2xl font-extrabold text-neutral-950">학급 전체 성적표</h3>
+          <h3 class="text-2xl font-extrabold text-neutral-900">학급 전체 성적표</h3>
           <span class="text-sm text-neutral-500 font-semibold">완주 여부 &gt; 진행률 &gt; 타수(CPM) &gt; 정확도 &gt; 적은 오타수 &gt; 소요시간 기준</span>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-neutral-200">
+        <div class="overflow-x-auto rounded-2xl border-2 border-amber-100">
           <table class="w-full text-left text-base sm:text-lg text-neutral-800">
-            <thead class="bg-neutral-100 text-sm sm:text-base text-neutral-700 font-extrabold border-b border-neutral-200">
+            <thead class="bg-amber-50 text-sm sm:text-base text-amber-950 font-extrabold border-b-2 border-amber-200">
               <tr>
                 <th class="py-4 px-4 text-center">순위</th>
                 <th class="py-4 px-5">학생 이름</th>
@@ -342,7 +363,7 @@
                 <th class="py-4 px-4 text-center">완주 여부</th>
               </tr>
             </thead>
-            <tbody id="results-table-body" class="divide-y divide-neutral-200 font-semibold"></tbody>
+            <tbody id="results-table-body" class="divide-y divide-amber-100 font-semibold"></tbody>
           </table>
         </div>
       </div>
@@ -591,12 +612,12 @@
       const activeList = (currentMode === 'words') ? WORD_SETS : PRESETS;
 
       if (currentMode === 'words') {
-        btnModeWords.className = 'px-4 py-2.5 rounded-lg text-base font-bold transition bg-neutral-900 text-white cursor-pointer';
-        btnModePassage.className = 'px-4 py-2.5 rounded-lg text-base font-bold transition text-neutral-600 hover:text-neutral-950 cursor-pointer';
+        btnModeWords.className = 'px-4 py-2.5 rounded-xl text-base font-extrabold transition bg-orange-500 text-white cursor-pointer';
+        btnModePassage.className = 'px-4 py-2.5 rounded-xl text-base font-extrabold transition text-neutral-600 hover:text-neutral-900 cursor-pointer';
         if (btnCustomPassageLabel) btnCustomPassageLabel.innerText = '낱말 목록 직접 입력';
       } else {
-        btnModePassage.className = 'px-4 py-2.5 rounded-lg text-base font-bold transition bg-neutral-900 text-white cursor-pointer';
-        btnModeWords.className = 'px-4 py-2.5 rounded-lg text-base font-bold transition text-neutral-600 hover:text-neutral-950 cursor-pointer';
+        btnModePassage.className = 'px-4 py-2.5 rounded-xl text-base font-extrabold transition bg-sky-500 text-white cursor-pointer';
+        btnModeWords.className = 'px-4 py-2.5 rounded-xl text-base font-extrabold transition text-neutral-600 hover:text-neutral-900 cursor-pointer';
         if (btnCustomPassageLabel) btnCustomPassageLabel.innerText = '지문 직접 작성/수정';
       }
 
@@ -732,8 +753,8 @@
 
       if (effectivePublicUrl) {
         const pubDiv = document.createElement('div');
-        pubDiv.className = 'bg-neutral-50 border-2 border-neutral-300 px-4 py-3 rounded-xl text-base sm:text-lg font-mono font-extrabold text-neutral-950 flex items-center justify-between gap-2';
-        pubDiv.innerHTML = `<span class="truncate">${effectivePublicUrl}</span> <span class="text-xs bg-blue-600 text-white font-sans font-bold px-2.5 py-1 rounded-md shrink-0">접속 주소</span>`;
+        pubDiv.className = 'bg-sky-50 border-2 border-sky-200 px-4 py-3 rounded-2xl text-base sm:text-lg font-mono font-extrabold text-sky-950 flex items-center justify-between gap-2';
+        pubDiv.innerHTML = `<span class="truncate">${effectivePublicUrl}</span> <span class="text-xs bg-sky-500 text-white font-sans font-bold px-2.5 py-1 rounded-full shrink-0">접속 주소</span>`;
         joinUrlsContainer.appendChild(pubDiv);
       } else {
         const waitDiv = document.createElement('div');
@@ -800,7 +821,14 @@
         const totalStrokes = HangulUtil.getTotalStrokes(passage.words.join(''));
         previewPassageInfo.innerText = `낱말 세트: ${passage.title} (총 ${passage.words.length}개 낱말 / 약 ${totalStrokes}타)`;
         if (previewModeHint) previewModeHint.innerText = '학생들이 낱말을 하나씩 입력합니다 (Space/Enter)';
-        previewPassageContent.innerHTML = `<div class="flex flex-wrap gap-2">${passage.words.map(w => `<span class="px-3 py-1 rounded-lg bg-neutral-100 border border-neutral-300 text-neutral-900 text-base font-bold">${escapeHtml(w)}</span>`).join('')}</div>`;
+        const chipColors = [
+          'bg-amber-50 border-amber-200 text-amber-950',
+          'bg-sky-50 border-sky-200 text-sky-950',
+          'bg-emerald-50 border-emerald-200 text-emerald-950',
+          'bg-rose-50 border-rose-200 text-rose-950',
+          'bg-violet-50 border-violet-200 text-violet-950'
+        ];
+        previewPassageContent.innerHTML = `<div class="flex flex-wrap gap-2">${passage.words.map((w, i) => `<span class="px-3.5 py-1 rounded-xl border ${chipColors[i % chipColors.length]} text-base font-bold">${escapeHtml(w)}</span>`).join('')}</div>`;
       } else {
         const strokes = HangulUtil.getTotalStrokes(passage.content);
         previewPassageInfo.innerText = `지문: ${passage.title} (${passage.content.length}자 / 총 ${strokes}타)`;
@@ -1057,10 +1085,18 @@
       emptyStudentsNotice.classList.add('hidden');
       waitingStudentsGrid.innerHTML = '';
 
-      students.forEach(s => {
+      const pastelCards = [
+        'bg-amber-50 border-amber-200 hover:border-amber-400',
+        'bg-sky-50 border-sky-200 hover:border-sky-400',
+        'bg-emerald-50 border-emerald-200 hover:border-emerald-400',
+        'bg-rose-50 border-rose-200 hover:border-rose-400',
+        'bg-violet-50 border-violet-200 hover:border-violet-400'
+      ];
+
+      students.forEach((s, idx) => {
         const key = s.studentKey || makeStudentKey(s);
         const card = document.createElement('div');
-        card.className = 'bg-white border-2 border-neutral-200 hover:border-neutral-400 px-5 py-4 rounded-xl flex items-center justify-between group transition';
+        card.className = `${pastelCards[idx % pastelCards.length]} border-2 px-5 py-4 rounded-2xl flex items-center justify-between group transition`;
 
         const nameEl = document.createElement('div');
         nameEl.className = 'text-xl sm:text-2xl font-extrabold text-neutral-950 truncate';
@@ -1068,7 +1104,7 @@
 
         const kickBtn = document.createElement('button');
         kickBtn.type = 'button';
-        kickBtn.className = 'opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-red-600 transition text-base font-bold px-1.5 cursor-pointer';
+        kickBtn.className = 'opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-rose-600 transition text-base font-bold px-1.5 cursor-pointer';
         kickBtn.title = '학생 내보내기';
         kickBtn.innerText = '×';
         kickBtn.addEventListener('click', () => kickStudent(key, s.socketId));
@@ -1116,26 +1152,28 @@
         return;
       }
 
-      students.forEach(s => {
+      const barColors = ['bg-sky-500', 'bg-orange-400', 'bg-emerald-500', 'bg-rose-400', 'bg-violet-400'];
+
+      students.forEach((s, idx) => {
         const key = s.studentKey || makeStudentKey(s);
         const domId = safeDomId(key);
         const track = document.createElement('div');
         track.id = `track-${domId}`;
-        track.className = 'bg-white border-2 border-neutral-200 rounded-xl p-4 space-y-2.5 transition-all';
+        track.className = 'bg-[#fffdf8] border-2 border-amber-100 rounded-2xl p-4 space-y-2.5 transition-all';
         track.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-3">
               <span class="text-xl font-extrabold text-neutral-950">${escapeHtml(s.name)}</span>
-              <span id="badge-status-${domId}" class="text-xs px-2.5 py-1 rounded-md bg-neutral-100 text-neutral-600 border border-neutral-200 font-bold">입력 대기</span>
+              <span id="badge-status-${domId}" class="text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold">입력 대기</span>
             </div>
             <div class="flex items-center gap-4 text-base sm:text-lg font-mono font-extrabold">
-              <span class="text-blue-700"><span id="cpm-${domId}">0</span> 타/분</span>
-              <span class="text-red-600">오타 <span id="typo-${domId}">0</span></span>
+              <span class="text-sky-700"><span id="cpm-${domId}">0</span> 타/분</span>
+              <span class="text-rose-600">오타 <span id="typo-${domId}">0</span></span>
               <span class="text-emerald-700"><span id="acc-${domId}">100</span>%</span>
             </div>
           </div>
-          <div class="relative w-full bg-neutral-100 border border-neutral-200 rounded-full h-4 overflow-hidden">
-            <div id="bar-${domId}" class="racing-track bg-blue-600 h-4 rounded-full" style="width: 0%"></div>
+          <div class="relative w-full bg-amber-50 border border-amber-200 rounded-full h-4 overflow-hidden">
+            <div id="bar-${domId}" class="racing-track ${barColors[idx % barColors.length]} h-4 rounded-full" style="width: 0%"></div>
           </div>
         `;
         racingTracksContainer.appendChild(track);

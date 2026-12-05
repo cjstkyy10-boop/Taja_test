@@ -15,10 +15,14 @@
   <style>
     body {
       font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-      background-color: #ffffff;
-      color: #111827;
+      background-color: #fffdf8;
+      color: #1f2937;
       user-select: none;
       -webkit-user-select: none;
+    }
+    .pastel-ribbon {
+      height: 6px;
+      background: linear-gradient(90deg, #fda4af 0%, #fde047 25%, #6ee7b7 50%, #7dd3fc 75%, #c4b5fd 100%);
     }
     .typing-char {
       position: relative;
@@ -64,24 +68,25 @@
     }
   </style>
 </head>
-<body class="bg-white min-h-screen text-neutral-900 flex flex-col justify-between">
+<body class="min-h-screen text-neutral-900 flex flex-col justify-between">
 
   <!-- 상단 헤더 -->
-  <header class="bg-white border-b border-neutral-200 py-4 px-6 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto flex items-center justify-between gap-4">
+  <header class="bg-white border-b-2 border-amber-100 sticky top-0 z-30">
+    <div class="pastel-ribbon"></div>
+    <div class="max-w-5xl mx-auto py-3.5 px-6 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <h1 class="text-2xl font-extrabold text-neutral-950 tracking-tight">한글 타자 경시대회</h1>
-        <span class="text-sm bg-neutral-100 text-neutral-700 font-bold px-3 py-1 rounded-md border border-neutral-200">학생용</span>
+        <h1 class="text-2xl font-extrabold text-neutral-900 tracking-tight">한글 타자 경시대회</h1>
+        <span class="text-sm bg-amber-100 text-amber-900 font-bold px-3 py-1 rounded-full border border-amber-200">학생용</span>
       </div>
       <div class="flex items-center gap-3">
-        <div id="header-student-badge" class="hidden bg-neutral-100 border border-neutral-300 px-4 py-1.5 rounded-lg text-base font-extrabold text-neutral-950">
+        <div id="header-student-badge" class="hidden bg-sky-50 border-2 border-sky-200 px-4 py-1.5 rounded-full text-base font-extrabold text-sky-900">
           <span id="badge-name">홍길동</span>
         </div>
-        <div id="connection-status" class="flex items-center gap-2 text-sm text-neutral-700 bg-neutral-50 border border-neutral-200 px-3 py-1.5 rounded-lg font-semibold">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+        <div id="connection-status" class="flex items-center gap-2 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full font-semibold">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
           <span>접속 준비</span>
         </div>
-        <button id="btn-goto-teacher" type="button" onclick="openTeacherAuthModal()" class="text-sm font-semibold bg-white hover:bg-neutral-100 text-neutral-600 hover:text-neutral-950 px-3.5 py-1.5 rounded-lg border border-neutral-300 transition cursor-pointer">
+        <button id="btn-goto-teacher" type="button" onclick="openTeacherAuthModal()" class="text-sm font-bold bg-white hover:bg-amber-50 text-neutral-600 hover:text-neutral-900 px-3.5 py-1.5 rounded-full border border-neutral-300 transition cursor-pointer">
           선생님 전용
         </button>
       </div>
@@ -92,21 +97,26 @@
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col justify-center">
 
     <!-- 1단계: 입장 화면 -->
-    <div id="screen-join" class="w-full max-w-lg mx-auto bg-white rounded-2xl border-2 border-neutral-200 p-8 sm:p-10 shadow-sm">
-      <div class="text-center mb-8">
-        <h2 class="text-3xl font-extrabold text-neutral-950 tracking-tight">타자 검정 입장</h2>
-        <p class="text-base text-neutral-600 mt-2">화면에 안내된 6자리 방 번호와 본인 이름을 입력하세요.</p>
+    <div id="screen-join" class="w-full max-w-xl mx-auto bg-white rounded-3xl border-2 border-amber-200 p-7 sm:p-10 shadow-sm">
+      <div class="text-center mb-6">
+        <img
+          src="./images/typing-banner.jpg"
+          alt="한글 타자 경시대회 일러스트"
+          class="w-full max-w-md mx-auto rounded-2xl mb-4 object-contain"
+        />
+        <h2 class="text-3xl font-extrabold text-neutral-900 tracking-tight">타자 검정 입장</h2>
+        <p class="text-base text-neutral-600 mt-1.5">화면에 안내된 6자리 방 번호와 이름을 입력하세요.</p>
       </div>
 
-      <form id="join-form" class="space-y-6">
+      <form id="join-form" class="space-y-5">
         <div>
-          <label for="input-pin" class="block text-base font-bold text-neutral-900 mb-2">방 번호 (6자리)</label>
+          <label for="input-pin" class="block text-base font-bold text-neutral-800 mb-2">방 번호 (6자리)</label>
           <input
             type="text"
             id="input-pin"
             maxlength="6"
             placeholder="123456"
-            class="w-full text-center text-3xl sm:text-4xl font-extrabold tracking-widest text-neutral-950 py-4 px-4 rounded-xl border-2 border-neutral-300 focus:border-blue-600 focus:outline-none bg-white transition placeholder:text-neutral-300"
+            class="w-full text-center text-3xl sm:text-4xl font-extrabold tracking-widest text-orange-600 py-3.5 px-4 rounded-2xl border-2 border-amber-300 focus:border-orange-500 focus:outline-none bg-amber-50/40 transition placeholder:text-amber-300"
             required
             autocomplete="off"
             inputmode="numeric"
@@ -114,56 +124,61 @@
         </div>
 
         <div>
-          <label for="input-name" class="block text-base font-bold text-neutral-900 mb-2">학생 이름</label>
+          <label for="input-name" class="block text-base font-bold text-neutral-800 mb-2">학생 이름</label>
           <input
             type="text"
             id="input-name"
             placeholder="이름을 입력하세요"
             maxlength="12"
-            class="w-full text-center text-2xl sm:text-3xl font-extrabold text-neutral-950 py-4 px-4 rounded-xl border-2 border-neutral-300 focus:border-blue-600 focus:outline-none bg-white transition placeholder:text-neutral-300 placeholder:text-xl"
+            class="w-full text-center text-2xl sm:text-3xl font-extrabold text-neutral-900 py-3.5 px-4 rounded-2xl border-2 border-sky-300 focus:border-sky-500 focus:outline-none bg-sky-50/30 transition placeholder:text-neutral-300 placeholder:text-xl"
             required
             autocomplete="off"
           >
         </div>
 
-        <div id="join-error-msg" class="hidden text-base text-red-700 font-bold text-center bg-red-50 border border-red-200 py-3 px-4 rounded-xl"></div>
+        <div id="join-error-msg" class="hidden text-base text-rose-700 font-bold text-center bg-rose-50 border border-rose-200 py-3 px-4 rounded-2xl"></div>
 
         <button
           type="submit"
           id="btn-join"
-          class="w-full py-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xl font-extrabold rounded-xl transition cursor-pointer"
+          class="w-full py-4 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xl font-extrabold rounded-2xl shadow-sm transition cursor-pointer"
         >
           입장하기
         </button>
       </form>
 
-      <div class="mt-8 pt-5 border-t border-neutral-200 text-center">
-        <button type="button" onclick="openTeacherAuthModal()" class="text-sm font-semibold text-neutral-500 hover:text-neutral-900 transition cursor-pointer">
+      <div class="mt-6 pt-5 border-t border-amber-100 text-center">
+        <button type="button" onclick="openTeacherAuthModal()" class="text-sm font-semibold text-neutral-500 hover:text-orange-600 transition cursor-pointer">
           선생님 관리 화면 열기
         </button>
       </div>
     </div>
 
     <!-- 2단계: 대기실 화면 -->
-    <div id="screen-waiting" class="hidden w-full max-w-xl mx-auto bg-white rounded-2xl border-2 border-neutral-200 p-8 sm:p-10 text-center shadow-sm">
-      <div class="inline-block px-4 py-1.5 rounded-full bg-neutral-100 border border-neutral-200 text-sm font-bold text-neutral-700 mb-4">
+    <div id="screen-waiting" class="hidden w-full max-w-xl mx-auto bg-white rounded-3xl border-2 border-amber-200 p-8 sm:p-10 text-center shadow-sm">
+      <img
+        src="./images/typing-banner.jpg"
+        alt="한글 타자 경시대회 준비 일러스트"
+        class="w-full max-w-sm mx-auto rounded-2xl mb-4 object-contain"
+      />
+      <div class="inline-block px-4 py-1.5 rounded-full bg-emerald-100 border border-emerald-200 text-sm font-bold text-emerald-800 mb-3">
         입장 완료
       </div>
-      <h2 class="text-3xl sm:text-4xl font-extrabold text-neutral-950">
-        <span id="waiting-name">홍길동</span> 학생, 환영합니다
+      <h2 class="text-3xl sm:text-4xl font-extrabold text-neutral-900">
+        <span id="waiting-name">홍길동</span> 학생, 반가워요!
       </h2>
       <p class="text-neutral-600 mt-3 text-lg leading-relaxed">
         선생님께서 시험을 시작하실 때까지 잠시 기다려 주세요.<br>
-        키보드 기본 자리에 손가락을 올려두고 준비하세요.
+        키보드 기본 자리에 손가락을 올려두고 준비해 볼까요?
       </p>
 
-      <div class="my-8 p-6 rounded-xl bg-neutral-50 border border-neutral-200 text-left">
-        <div class="text-sm font-bold text-neutral-500 mb-1.5">이번 시험 출제 내용</div>
-        <p id="waiting-passage-title" class="text-2xl font-extrabold text-neutral-950">불러오는 중...</p>
+      <div class="my-7 p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 text-left">
+        <div class="text-sm font-bold text-amber-800 mb-1.5">이번 시험 출제 내용</div>
+        <p id="waiting-passage-title" class="text-2xl font-extrabold text-neutral-900">불러오는 중...</p>
       </div>
 
-      <div class="flex items-center justify-center gap-3 text-base text-blue-700 font-bold bg-blue-50 border border-blue-200 py-4 px-5 rounded-xl">
-        <svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+      <div class="flex items-center justify-center gap-3 text-base text-sky-800 font-bold bg-sky-50 border-2 border-sky-200 py-4 px-5 rounded-2xl">
+        <svg class="animate-spin h-5 w-5 text-sky-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
         </svg>
@@ -172,68 +187,68 @@
     </div>
 
     <!-- 3단계: 카운트다운 오버레이 -->
-    <div id="overlay-countdown" class="fixed inset-0 bg-white/95 z-50 hidden flex flex-col items-center justify-center text-neutral-950">
-      <div class="text-2xl font-bold text-neutral-600 mb-4">곧 시험이 시작됩니다</div>
-      <div id="countdown-number" class="text-9xl font-black text-blue-600 transition-transform">3</div>
-      <div class="text-xl font-bold text-neutral-500 mt-6">준비하세요</div>
+    <div id="overlay-countdown" class="fixed inset-0 bg-[#fffdf8]/95 z-50 hidden flex flex-col items-center justify-center text-neutral-900">
+      <div class="text-2xl font-bold text-orange-600 mb-4">곧 시험이 시작됩니다!</div>
+      <div id="countdown-number" class="text-9xl font-black text-orange-500 transition-transform">3</div>
+      <div class="text-xl font-bold text-neutral-600 mt-6">손가락을 키보드에 올려주세요</div>
     </div>
 
     <!-- 4단계: 타자 검정 시험 화면 -->
     <div id="screen-test" class="hidden w-full space-y-5">
-      <!-- 실시간 현황 바 -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-4 rounded-2xl border-2 border-neutral-200 text-center">
-        <div class="bg-neutral-50 border border-neutral-200 p-3.5 rounded-xl">
-          <div class="text-sm text-neutral-600 font-bold">경과 시간</div>
-          <div id="stat-timer" class="text-2xl sm:text-3xl font-black text-neutral-950 mt-1 font-mono">00:00</div>
+      <!-- 실시간 현황 바 (알록달록 따뜻한 파스텔 4색 카드) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white p-4 rounded-3xl border-2 border-amber-200 text-center">
+        <div class="bg-sky-50 border-2 border-sky-200 p-3.5 rounded-2xl">
+          <div class="text-sm text-sky-800 font-bold">경과 시간</div>
+          <div id="stat-timer" class="text-2xl sm:text-3xl font-black text-sky-950 mt-1 font-mono">00:00</div>
         </div>
-        <div class="bg-neutral-50 border border-neutral-200 p-3.5 rounded-xl">
-          <div class="text-sm text-neutral-600 font-bold">현재 타수</div>
-          <div id="stat-cpm" class="text-2xl sm:text-3xl font-black text-blue-700 mt-1">0 <span class="text-sm font-bold text-neutral-500">타/분</span></div>
+        <div class="bg-emerald-50 border-2 border-emerald-200 p-3.5 rounded-2xl">
+          <div class="text-sm text-emerald-800 font-bold">현재 타수</div>
+          <div id="stat-cpm" class="text-2xl sm:text-3xl font-black text-emerald-800 mt-1">0 <span class="text-sm font-bold text-emerald-700">타/분</span></div>
         </div>
-        <div class="bg-neutral-50 border border-neutral-200 p-3.5 rounded-xl">
-          <div class="text-sm text-neutral-600 font-bold">오타 수</div>
-          <div id="stat-typo" class="text-2xl sm:text-3xl font-black text-red-600 mt-1">0 <span class="text-sm font-bold text-neutral-500">개</span></div>
+        <div class="bg-rose-50 border-2 border-rose-200 p-3.5 rounded-2xl">
+          <div class="text-sm text-rose-800 font-bold">오타 수</div>
+          <div id="stat-typo" class="text-2xl sm:text-3xl font-black text-rose-700 mt-1">0 <span class="text-sm font-bold text-rose-600">개</span></div>
         </div>
-        <div class="bg-neutral-50 border border-neutral-200 p-3.5 rounded-xl">
-          <div class="text-sm text-neutral-600 font-bold">정확도</div>
-          <div id="stat-accuracy" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">100<span class="text-sm font-bold text-neutral-500">%</span></div>
+        <div class="bg-amber-50 border-2 border-amber-200 p-3.5 rounded-2xl">
+          <div class="text-sm text-amber-800 font-bold">정확도</div>
+          <div id="stat-accuracy" class="text-2xl sm:text-3xl font-black text-amber-900 mt-1">100<span class="text-sm font-bold text-amber-700">%</span></div>
         </div>
       </div>
 
       <!-- 진행률 바 -->
-      <div class="bg-white p-4 rounded-2xl border-2 border-neutral-200">
+      <div class="bg-white p-4 rounded-3xl border-2 border-amber-200">
         <div class="flex justify-between items-center text-base font-bold text-neutral-700 mb-2">
           <span>진행 상황</span>
-          <span id="stat-progress-text" class="text-neutral-950">0%</span>
+          <span id="stat-progress-text" class="text-orange-600 font-extrabold">0%</span>
         </div>
-        <div class="w-full bg-neutral-100 rounded-full h-4 overflow-hidden border border-neutral-200">
-          <div id="stat-progress-bar" class="bg-blue-600 h-4 rounded-full transition-all duration-200" style="width: 0%"></div>
+        <div class="w-full bg-amber-50 rounded-full h-4 overflow-hidden border border-amber-200">
+          <div id="stat-progress-bar" class="bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 h-4 rounded-full transition-all duration-200" style="width: 0%"></div>
         </div>
       </div>
 
       <!-- 지문 / 낱말 보기 영역 -->
-      <div class="bg-white rounded-2xl border-2 border-neutral-200 p-6 sm:p-8 space-y-5">
-        <div class="flex items-center justify-between pb-4 border-b border-neutral-200">
-          <h3 id="test-passage-title" class="font-extrabold text-neutral-950 text-2xl">지문 제목</h3>
-          <span id="test-mode-badge" class="text-sm bg-neutral-100 text-neutral-800 border border-neutral-300 font-bold px-3.5 py-1 rounded-lg">긴 글 검정</span>
+      <div class="bg-white rounded-3xl border-2 border-amber-200 p-6 sm:p-8 space-y-5 shadow-sm">
+        <div class="flex items-center justify-between pb-4 border-b-2 border-amber-100">
+          <h3 id="test-passage-title" class="font-extrabold text-neutral-900 text-2xl">지문 제목</h3>
+          <span id="test-mode-badge" class="text-sm bg-sky-100 text-sky-900 border border-sky-200 font-bold px-3.5 py-1 rounded-full">긴 글 검정</span>
         </div>
 
         <!-- [A] 긴 글 검정 모드 영역 -->
         <div id="passage-mode-container" class="space-y-5">
           <div
             id="passage-display"
-            class="text-2xl sm:text-3xl leading-[2.1] tracking-wide font-semibold bg-neutral-50 p-6 sm:p-7 rounded-xl border-2 border-neutral-200 min-h-[180px] max-h-[340px] overflow-y-auto break-keep"
+            class="text-2xl sm:text-3xl leading-[2.1] tracking-wide font-semibold bg-[#fffdf8] p-6 sm:p-7 rounded-2xl border-2 border-amber-200 min-h-[180px] max-h-[340px] overflow-y-auto break-keep"
           ></div>
 
           <div class="space-y-2">
             <div class="flex items-center justify-between text-sm text-neutral-600 font-semibold">
-              <span>위 문장을 정확하게 입력하세요. (오타는 백스페이스로 수정할 수 있습니다)</span>
+              <span>위 문장을 정확하게 입력하세요. (오타는 백스페이스로 수정할 수 있어요)</span>
             </div>
             <textarea
               id="typing-input"
               rows="3"
               placeholder="여기를 클릭하고 위 글을 입력하세요..."
-              class="w-full text-2xl sm:text-3xl font-semibold text-neutral-950 p-5 rounded-xl border-2 border-neutral-400 focus:border-blue-600 focus:outline-none transition bg-white resize-none leading-relaxed placeholder:text-neutral-400"
+              class="w-full text-2xl sm:text-3xl font-semibold text-neutral-900 p-5 rounded-2xl border-2 border-sky-300 focus:border-orange-500 focus:outline-none transition bg-white resize-none leading-relaxed placeholder:text-neutral-400"
               autocomplete="off"
               autocorrect="off"
               autocapitalize="off"
@@ -249,31 +264,31 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
-            <div id="word-current-card" class="sm:col-span-2 bg-neutral-50 border-2 border-neutral-300 rounded-2xl p-8 sm:p-10 flex flex-col items-center justify-center text-center transition-all">
-              <div class="text-base font-bold text-neutral-500 mb-3">
-                현재 낱말 (<span id="word-index-label" class="text-neutral-900">1 / 20</span>)
+            <div id="word-current-card" class="sm:col-span-2 bg-amber-50/70 border-2 border-amber-300 rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-center text-center transition-all">
+              <div class="text-base font-bold text-amber-800 mb-3">
+                현재 낱말 (<span id="word-index-label" class="text-orange-700 font-extrabold">1 / 20</span>)
               </div>
               <div id="word-current-display" class="text-5xl sm:text-6xl font-black tracking-widest text-neutral-950 py-2">
                 나비
               </div>
             </div>
 
-            <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-              <div class="text-sm font-bold text-neutral-500 mb-2">다음 낱말</div>
-              <div id="word-next-preview" class="text-3xl font-extrabold text-neutral-700">바다</div>
-              <div id="word-next2-preview" class="text-lg font-semibold text-neutral-400 mt-2">사과</div>
+            <div class="bg-sky-50/60 border-2 border-sky-200 rounded-3xl p-6 flex flex-col items-center justify-center text-center">
+              <div class="text-sm font-bold text-sky-700 mb-2">다음 낱말</div>
+              <div id="word-next-preview" class="text-3xl font-extrabold text-sky-950">바다</div>
+              <div id="word-next2-preview" class="text-lg font-semibold text-sky-700/70 mt-2">사과</div>
             </div>
           </div>
 
           <div class="space-y-2">
             <div class="text-sm text-neutral-600 font-semibold text-center">
-              낱말을 입력하고 <strong class="text-neutral-950">스페이스바(Space)</strong> 또는 <strong class="text-neutral-950">엔터(Enter)</strong>를 누르면 다음 낱말로 넘어갑니다.
+              낱말을 입력하고 <strong class="text-orange-600">스페이스바(Space)</strong> 또는 <strong class="text-orange-600">엔터(Enter)</strong>를 누르면 다음 낱말로 넘어갑니다.
             </div>
             <input
               type="text"
               id="word-typing-input"
               placeholder="위 낱말을 입력하고 Space / Enter"
-              class="w-full text-center text-3xl sm:text-4xl font-extrabold text-neutral-950 py-5 px-6 rounded-xl border-2 border-neutral-400 focus:border-blue-600 focus:outline-none transition bg-white placeholder:text-neutral-300 placeholder:text-2xl"
+              class="w-full text-center text-3xl sm:text-4xl font-extrabold text-neutral-950 py-5 px-6 rounded-2xl border-2 border-sky-300 focus:border-orange-500 focus:outline-none transition bg-white placeholder:text-neutral-300 placeholder:text-2xl"
               autocomplete="off"
               autocorrect="off"
               autocapitalize="off"
@@ -285,7 +300,7 @@
         <div class="flex justify-end pt-2">
           <button
             id="btn-manual-submit"
-            class="px-7 py-3.5 bg-neutral-900 hover:bg-neutral-800 text-white font-bold rounded-xl text-base transition cursor-pointer"
+            class="px-7 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold rounded-2xl text-base shadow-sm transition cursor-pointer"
           >
             시험 제출하기
           </button>
@@ -294,39 +309,44 @@
     </div>
 
     <!-- 5단계: 시험 결과 화면 -->
-    <div id="screen-result" class="hidden w-full max-w-xl mx-auto bg-white rounded-2xl border-2 border-neutral-200 p-8 sm:p-10 text-center shadow-sm">
-      <div class="inline-block px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-700 mb-3">
+    <div id="screen-result" class="hidden w-full max-w-xl mx-auto bg-white rounded-3xl border-2 border-amber-200 p-8 sm:p-10 text-center shadow-sm">
+      <img
+        src="./images/award-trophy.jpg"
+        alt="타자 검정 완료 트로피 일러스트"
+        class="w-36 h-36 mx-auto mb-3 object-contain"
+      />
+      <div class="inline-block px-4 py-1.5 rounded-full bg-emerald-100 border border-emerald-200 text-sm font-bold text-emerald-800 mb-3">
         제출 완료
       </div>
-      <h2 class="text-3xl sm:text-4xl font-extrabold text-neutral-950">시험을 마쳤습니다</h2>
-      <p class="text-neutral-600 text-base mt-2">수고하셨습니다. 아래에서 본인 기록을 확인하세요.</p>
+      <h2 class="text-3xl sm:text-4xl font-extrabold text-neutral-900">잘했어요! 시험을 마쳤습니다</h2>
+      <p class="text-neutral-600 text-base mt-2">끝까지 열심히 참여한 본인 기록을 확인해 보세요.</p>
 
-      <div class="my-7 p-6 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-5">
+      <div class="my-6 p-6 rounded-3xl bg-[#fffdf8] border-2 border-amber-200 space-y-5">
         <div id="result-name" class="text-3xl font-extrabold text-neutral-950">홍길동</div>
 
         <div class="grid grid-cols-3 gap-3">
-          <div class="bg-white p-4 rounded-xl border border-neutral-200">
-            <div class="text-sm text-neutral-500 font-bold">최종 타수</div>
-            <div id="result-cpm" class="text-2xl sm:text-3xl font-black text-blue-700 mt-1">0 <span class="text-xs font-bold text-neutral-500">타/분</span></div>
+          <div class="bg-sky-50 p-4 rounded-2xl border border-sky-200">
+            <div class="text-sm text-sky-800 font-bold">최종 타수</div>
+            <div id="result-cpm" class="text-2xl sm:text-3xl font-black text-sky-900 mt-1">0 <span class="text-xs font-bold text-sky-700">타/분</span></div>
           </div>
-          <div class="bg-white p-4 rounded-xl border border-neutral-200">
-            <div class="text-sm text-neutral-500 font-bold">정확도</div>
-            <div id="result-accuracy" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">100<span class="text-xs font-bold text-neutral-500">%</span></div>
+          <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+            <div class="text-sm text-emerald-800 font-bold">정확도</div>
+            <div id="result-accuracy" class="text-2xl sm:text-3xl font-black text-emerald-800 mt-1">100<span class="text-xs font-bold text-emerald-700">%</span></div>
           </div>
-          <div class="bg-white p-4 rounded-xl border border-neutral-200">
-            <div class="text-sm text-neutral-500 font-bold">오타 수</div>
-            <div id="result-typo" class="text-2xl sm:text-3xl font-black text-red-600 mt-1">0 <span class="text-xs font-bold text-neutral-500">개</span></div>
+          <div class="bg-rose-50 p-4 rounded-2xl border border-rose-200">
+            <div class="text-sm text-rose-800 font-bold">오타 수</div>
+            <div id="result-typo" class="text-2xl sm:text-3xl font-black text-rose-700 mt-1">0 <span class="text-xs font-bold text-rose-600">개</span></div>
           </div>
         </div>
 
-        <div class="flex items-center justify-between text-base text-neutral-700 px-2 pt-3 border-t border-neutral-200 font-semibold">
+        <div class="flex items-center justify-between text-base text-neutral-700 px-2 pt-3 border-t border-amber-200 font-semibold">
           <span>걸린 시간: <strong id="result-time" class="text-neutral-950 font-extrabold">0초</strong></span>
-          <span>순위: <strong id="result-rank" class="text-blue-700 font-extrabold">집계 중</strong></span>
+          <span>순위: <strong id="result-rank" class="text-orange-600 font-extrabold">집계 중</strong></span>
         </div>
       </div>
 
-      <div class="bg-neutral-50 border border-neutral-200 p-4 rounded-xl text-neutral-700 text-base font-semibold">
-        선생님 화면에서 학급 전체 순위를 확인하세요.
+      <div class="bg-amber-50 border-2 border-amber-200 p-4 rounded-2xl text-amber-900 text-base font-bold">
+        선생님 화면에서 우리 반 전체 순위를 함께 확인하세요!
       </div>
     </div>
 

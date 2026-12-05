@@ -10,12 +10,10 @@
     'wss://broker.hivemq.com:8884/mqtt'
   ];
 
-  // 학생 고유 식별 키 (번호 + 이름 정규화)
+  // 학생 고유 식별 키 (이름 정규화)
   function getStudentKey(student) {
     if (!student) return '';
-    const seat = String(student.seatNumber ?? '-').trim();
-    const name = String(student.name ?? '').trim();
-    return `${seat}::${name}`;
+    return String(student.name ?? '').trim();
   }
 
   // 공정하고 일관된 최종 순위 정렬 함수 (선생님 화면과 공용)
@@ -45,11 +43,7 @@
       const bTime = (typeof b.elapsedSeconds === 'number' && b.elapsedSeconds > 0) ? b.elapsedSeconds : 999999;
       if (aTime !== bTime) return aTime - bTime;
 
-      // 7순위: 번호 오름차순 (완전 동점 시에도 순서 흔들림 방지)
-      const aSeat = parseInt(a.seatNumber, 10);
-      const bSeat = parseInt(b.seatNumber, 10);
-      if (!isNaN(aSeat) && !isNaN(bSeat) && aSeat !== bSeat) return aSeat - bSeat;
-
+      // 7순위: 이름 가나다순 (완전 동점 시에도 순서 흔들림 방지)
       return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
     });
   }
@@ -268,10 +262,9 @@
 
         if (type === 'student:join') {
           const cleanName = String(payload?.name || '').trim();
-          const cleanSeat = String(payload?.seatNumber || '-').trim();
           if (!cleanName) return;
 
-          const studentKey = getStudentKey({ seatNumber: cleanSeat, name: cleanName });
+          const studentKey = getStudentKey({ name: cleanName });
           const existing = roomState.students.get(studentKey);
 
           let studentData;
@@ -280,13 +273,10 @@
             existing.socketId = senderId;
             studentData = existing;
           } else {
-            const avatar = existing?.avatar || AVATARS[Math.floor(Math.random() * AVATARS.length)];
             studentData = {
               socketId: senderId,
               studentKey,
               name: cleanName,
-              seatNumber: cleanSeat,
-              avatar,
               progress: 0,
               cpm: 0,
               accuracy: 100,
@@ -582,8 +572,7 @@
           currentPin = String(data?.pin || '').trim();
           myStudentInfo = {
             pin: currentPin,
-            name: String(data?.name || '').trim(),
-            seatNumber: String(data?.seatNumber || '-').trim()
+            name: String(data?.name || '').trim()
           };
           subscribeStudentTopics(currentPin);
 

@@ -250,10 +250,9 @@ io.on('connection', (socket) => {
   });
 
   // 7. [학생] 방 참가
-  socket.on('student:join', ({ pin, name, seatNumber }, callback) => {
+  socket.on('student:join', ({ pin, name }, callback) => {
     const cleanPin = String(pin || '').trim();
     const cleanName = String(name || '').trim();
-    const cleanSeat = String(seatNumber || '-').trim();
 
     if (!cleanPin || !rooms.has(cleanPin)) {
       if (callback) callback({ success: false, message: '유효하지 않은 방 번호(PIN)입니다. 다시 확인해 주세요.' });
@@ -267,18 +266,16 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const studentKey = `${cleanSeat}::${cleanName}`;
+    const studentKey = cleanName;
 
-    // 이미 같은 이름과 번호로 접속 중인지 체크 (중복 입장 완전 방지)
+    // 이미 같은 이름으로 접속 중인지 체크 (중복 입장 완전 방지)
     let existingStudent = null;
     for (const [sId, s] of room.students.entries()) {
-      if (`${String(s.seatNumber || '-').trim()}::${String(s.name || '').trim()}` === studentKey) {
+      if (String(s.name || '').trim() === studentKey) {
         existingStudent = s;
         room.students.delete(sId);
       }
     }
-
-    const avatar = existingStudent?.avatar || AVATARS[Math.floor(Math.random() * AVATARS.length)];
 
     currentRoomPin = cleanPin;
     isTeacher = false;
@@ -294,8 +291,6 @@ io.on('connection', (socket) => {
         socketId: socket.id,
         studentKey,
         name: cleanName,
-        seatNumber: cleanSeat,
-        avatar,
         progress: 0,
         cpm: 0,
         accuracy: 100,
@@ -313,7 +308,7 @@ io.on('connection', (socket) => {
     room.students.set(socket.id, studentData);
     socket.join(cleanPin);
 
-    console.log(`[방 ${cleanPin}] 학생 입장: ${cleanSeat}번 ${cleanName} (${avatar}) - 현재 총 ${room.students.size}명`);
+    console.log(`[방 ${cleanPin}] 학생 입장: ${cleanName} - 현재 총 ${room.students.size}명`);
 
     // 선생님 및 방의 모든 참가자에게 학생 목록 갱신 통보
     io.to(room.teacherSocketId).emit('room:student_list', getStudentList(room));
@@ -455,9 +450,6 @@ function finishRoomTest(room) {
     const aTime = (typeof a.elapsedSeconds === 'number' && a.elapsedSeconds > 0) ? a.elapsedSeconds : 999999;
     const bTime = (typeof b.elapsedSeconds === 'number' && b.elapsedSeconds > 0) ? b.elapsedSeconds : 999999;
     if (aTime !== bTime) return aTime - bTime;
-    const aSeat = parseInt(a.seatNumber, 10);
-    const bSeat = parseInt(b.seatNumber, 10);
-    if (!isNaN(aSeat) && !isNaN(bSeat) && aSeat !== bSeat) return aSeat - bSeat;
     return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
   });
 
@@ -482,10 +474,8 @@ function finishRoomTest(room) {
 function getStudentList(room) {
   return Array.from(room.students.values()).map(s => ({
     socketId: s.socketId,
-    studentKey: s.studentKey || `${String(s.seatNumber || '-').trim()}::${String(s.name || '').trim()}`,
+    studentKey: s.studentKey || String(s.name || '').trim(),
     name: s.name,
-    seatNumber: s.seatNumber,
-    avatar: s.avatar,
     progress: s.progress,
     cpm: s.cpm,
     accuracy: s.accuracy,

@@ -3,230 +3,178 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>한글 타자 경시대회 - 선생님 관리자 대시보드</title>
-  <!-- Tailwind CSS CDN -->
+  <title>한글 타자 경시대회 - 선생님 관리 화면</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Noto Sans KR, Jua -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <!-- Socket.io CDN -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-  <!-- 방화벽 우회용 클라우드 실시간 브릿지 (MQTT over WSS) -->
   <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js"></script>
   <script src="./cloud-sync.js"></script>
-  <!-- 한글 타수 유틸리티 & 기본 프리셋 -->
   <script src="./hangul.js"></script>
   <script src="./presets.js"></script>
-  <!-- 폭죽 효과 -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <!-- QR 코드 생성 라이브러리 -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     body {
-      font-family: 'Noto Sans KR', sans-serif;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background-color: #ffffff;
+      color: #111827;
     }
-    .font-jua {
-      font-family: 'Jua', sans-serif;
-    }
-    @keyframes pulse-subtle {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.02); }
-    }
-    .pulse-pin {
-      animation: pulse-subtle 2s infinite ease-in-out;
-    }
-    /* 학생 카드 등장 애니메이션 */
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.6) translateY(20px); }
-      70% { transform: scale(1.05) translateY(-5px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .pop-in {
-      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-    }
-    /* 트랙 레이싱 프로그레스 */
     .racing-track {
-      transition: width 0.3s ease-out;
+      transition: width 0.25s ease-out;
     }
   </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+<body class="bg-white text-neutral-900 min-h-screen flex flex-col justify-between">
   <script>
-    // 학생 화면에서 4321 인증을 마치고 넘어온 경우 잠금 오버레이 즉시 숨김
     if (sessionStorage.getItem('teacher_auth_passed') === 'true') {
       document.write('<style>#teacher-lock-overlay { display: none !important; }</style>');
     }
   </script>
 
-  <!-- 🔒 선생님 전용 보안 잠금 오버레이 (비밀번호: 4321) -->
-  <div id="teacher-lock-overlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-slate-900 border-2 border-indigo-500/50 rounded-3xl p-8 max-w-md w-full shadow-2xl text-center space-y-6">
-      <div class="w-16 h-16 bg-indigo-500/20 border border-indigo-400/40 rounded-2xl mx-auto flex items-center justify-center text-3xl">
-        🔒
-      </div>
+  <!-- 선생님 전용 비밀번호 잠금 화면 (비밀번호: 4321) -->
+  <div id="teacher-lock-overlay" class="fixed inset-0 z-50 bg-white flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-neutral-200 rounded-2xl p-8 sm:p-10 max-w-md w-full shadow-lg text-center space-y-6">
       <div>
-        <h2 class="text-2xl font-bold font-jua text-white tracking-wide">선생님 관리자 인증</h2>
-        <p class="text-sm text-slate-400 mt-1">학생들의 임의 접속을 방지하기 위해 비밀번호를 입력해 주세요.</p>
+        <h2 class="text-3xl font-extrabold text-neutral-950 tracking-tight">선생님 관리자 인증</h2>
+        <p class="text-base text-neutral-600 mt-2">관리자 화면에 접속하려면 비밀번호를 입력하세요.</p>
       </div>
 
       <form id="form-teacher-auth" class="space-y-4">
-        <div class="relative">
-          <input
-            type="password"
-            id="input-teacher-password"
-            maxlength="10"
-            placeholder="비밀번호 4자리"
-            autocomplete="current-password"
-            class="w-full bg-slate-800 border-2 border-slate-700 focus:border-indigo-500 text-center text-2xl font-mono tracking-widest text-white rounded-2xl py-3 px-4 focus:outline-none transition placeholder:text-slate-500 placeholder:text-sm placeholder:tracking-normal"
-            autofocus
-            required
-          />
-        </div>
-        <p id="auth-error-msg" class="text-xs text-rose-400 font-semibold hidden">
-          ⚠️ 비밀번호가 일치하지 않습니다. 다시 입력해 주세요.
+        <input
+          type="password"
+          id="input-teacher-password"
+          maxlength="10"
+          placeholder="비밀번호 4자리"
+          autocomplete="current-password"
+          class="w-full bg-white border-2 border-neutral-300 focus:border-blue-600 text-center text-3xl font-mono tracking-widest text-neutral-950 rounded-xl py-3.5 px-4 focus:outline-none transition placeholder:text-neutral-400 placeholder:text-base placeholder:tracking-normal"
+          autofocus
+          required
+        />
+        <p id="auth-error-msg" style="display: none;" class="text-sm text-red-600 font-bold">
+          비밀번호가 일치하지 않습니다. 다시 입력해 주세요.
         </p>
 
         <button
           type="submit"
-          class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold rounded-2xl shadow-lg shadow-indigo-600/30 transition text-base"
+          class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition text-lg cursor-pointer"
         >
-          확인 및 관리 화면 열기 🚀
+          확인
         </button>
       </form>
 
-      <div class="pt-2 border-t border-slate-800">
-        <a href="./index.html" class="text-xs text-slate-400 hover:text-slate-200 transition underline underline-offset-4">
-          ← 학생 타자 시험 화면으로 돌아가기
+      <div class="pt-3 border-t border-neutral-200">
+        <a href="./index.html" class="text-sm font-semibold text-neutral-500 hover:text-neutral-900 transition">
+          학생 시험 화면으로 돌아가기
         </a>
       </div>
     </div>
   </div>
 
   <!-- 상단 네비게이션 헤더 -->
-  <header class="bg-slate-800/80 backdrop-blur-md border-b border-slate-700/80 px-6 py-4 sticky top-0 z-30 shadow-md">
+  <header class="bg-white border-b border-neutral-200 px-6 py-4 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <span class="text-3xl p-2 bg-indigo-600/30 border border-indigo-500/40 rounded-2xl">🏆</span>
-        <div>
-          <h1 class="text-2xl font-bold font-jua text-white tracking-wide flex items-center gap-2">
-            한글 타자 경시대회 <span class="text-xs bg-indigo-500 text-white font-normal px-2.5 py-0.5 rounded-full">선생님 전용</span>
-          </h1>
-          <p class="text-xs text-slate-400 mt-0.5">초등학교 교실 실시간 타자 검정 대시보드 (최대 30명 동시 지원)</p>
-        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-neutral-950 tracking-tight">한글 타자 경시대회</h1>
+        <span class="text-sm bg-neutral-100 text-neutral-700 font-bold px-3 py-1 rounded-md border border-neutral-200">선생님 관리</span>
       </div>
 
-      <!-- 우측 상태 및 학생 카운트 -->
       <div class="flex items-center gap-3">
-        <a href="./index.html" target="_blank" class="text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
-          <span>🎒</span> 학생 화면 새 탭 열기
+        <a href="./index.html" target="_blank" class="text-sm font-bold bg-white hover:bg-neutral-100 text-neutral-700 px-4 py-2 rounded-lg border border-neutral-300 transition">
+          학생 화면 열기
         </a>
-        <button id="btn-add-mock-students" class="text-xs font-bold bg-indigo-600/60 hover:bg-indigo-600 text-indigo-200 hover:text-white px-3 py-2 rounded-xl border border-indigo-400/40 transition flex items-center gap-1.5">
-          <span>🤖</span> 가상 학생 10명 시뮬레이션
-        </button>
 
-        <div class="bg-slate-900/80 border border-slate-700 px-4 py-2 rounded-2xl flex items-center gap-3">
-          <div class="text-xs text-slate-400 font-semibold">참가 학생</div>
-          <div class="text-2xl font-bold font-jua text-emerald-400 flex items-center gap-1">
-            <span id="header-student-count">0</span>
-            <span class="text-xs text-slate-400 font-normal">/ 30명</span>
-          </div>
+        <div class="bg-neutral-50 border border-neutral-200 px-4 py-2 rounded-xl flex items-center gap-2.5">
+          <span class="text-sm text-neutral-600 font-bold">참가 학생</span>
+          <span class="text-2xl font-black text-blue-700">
+            <span id="header-student-count">0</span><span class="text-base font-bold text-neutral-500 ml-0.5">명</span>
+          </span>
         </div>
 
-        <div id="conn-indicator" class="flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>정상 가동 중</span>
+        <div id="conn-indicator" class="flex items-center gap-2 text-sm font-bold px-3.5 py-2 rounded-xl bg-neutral-50 text-neutral-700 border border-neutral-200">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+          <span>정상 연결</span>
         </div>
       </div>
     </div>
   </header>
 
   <!-- 메인 작업 영역 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-start">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col justify-start">
 
-    <!-- 1단계: 대기실 및 참가자 관리 화면 (선생님 화면의 첫 화면) -->
+    <!-- 1단계: 대기실 및 참가자 관리 화면 -->
     <div id="teacher-view-waiting" class="space-y-6">
 
-      <!-- 상단 PIN 코드 및 학생 접속 안내 (빔프로젝터용 대형 배너) -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-gradient-to-br from-indigo-900/90 via-slate-800 to-indigo-950 p-6 sm:p-8 rounded-3xl border-2 border-indigo-500/40 shadow-2xl relative overflow-hidden">
-        <!-- 배경 장식 글로우 -->
-        <div class="absolute -right-20 -top-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
-
+      <!-- 상단 PIN 코드 및 학생 접속 안내 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 sm:p-8 rounded-2xl border-2 border-neutral-200">
         <!-- 왼쪽: 접속 주소 안내 -->
-        <div class="flex flex-col justify-center space-y-3 z-10">
-          <div class="inline-flex items-center gap-2 text-xs font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 px-3 py-1 rounded-full w-max">
-            <span>📢</span> 학생 안내용 주소
-          </div>
-          <h2 class="text-lg font-bold text-slate-200">학생들은 크롬/엣지 브라우저 주소창에 아래를 입력하세요:</h2>
-          <div id="join-urls-container" class="space-y-1.5">
-            <!-- 자바스크립트로 로컬 IP 목록 자동 삽입 -->
-            <div class="bg-slate-900/90 border border-indigo-400/40 px-4 py-2.5 rounded-xl text-lg font-mono font-bold text-cyan-300 tracking-wider">
+        <div class="flex flex-col justify-center space-y-3">
+          <div class="text-sm font-bold text-neutral-500">학생 접속 주소</div>
+          <h2 class="text-xl font-extrabold text-neutral-950">브라우저 주소창에 아래 주소를 입력하세요</h2>
+          <div id="join-urls-container" class="space-y-2">
+            <div class="bg-neutral-50 border border-neutral-300 px-4 py-3 rounded-xl text-lg font-mono font-bold text-neutral-900">
               http://localhost:3000
             </div>
           </div>
-          <p class="text-xs text-slate-400">💡 같은 교실 Wi-Fi 또는 컴퓨터실 네트워크에 연결된 기기에서 바로 접속됩니다.</p>
+          <p class="text-sm text-neutral-500">주소에 접속한 뒤 오른쪽 방 번호와 이름을 입력하면 입장됩니다.</p>
         </div>
 
         <!-- 가운데: 초대형 PIN 코드 -->
-        <div class="flex flex-col items-center justify-center p-6 bg-slate-900/90 border-2 border-indigo-400/60 rounded-3xl text-center shadow-inner z-10 pulse-pin">
-          <span class="text-xs font-bold tracking-widest text-indigo-300 uppercase">참여 방 번호 (PIN)</span>
-          <div id="display-pin" class="text-6xl sm:text-7xl font-black font-mono tracking-widest text-amber-400 my-2 drop-shadow-md">
+        <div class="flex flex-col items-center justify-center p-6 bg-neutral-50 border-2 border-neutral-300 rounded-2xl text-center">
+          <span class="text-base font-bold text-neutral-600">참여 방 번호 (PIN)</span>
+          <div id="display-pin" class="text-6xl sm:text-7xl font-black font-mono tracking-widest text-blue-700 my-2">
             ------
           </div>
-          <span class="text-xs text-slate-400">학생 화면에서 이 번호 6자리를 입력합니다.</span>
+          <span class="text-sm font-medium text-neutral-500">학생 화면에 이 6자리 숫자를 입력합니다</span>
         </div>
 
-        <!-- 오른쪽: QR 코드 및 시험 지문 선택 -->
-        <div class="flex flex-col justify-between items-center sm:items-end gap-4 z-10">
-          <div class="bg-white p-3 rounded-2xl shadow-lg border border-slate-300 text-center">
+        <!-- 오른쪽: QR 코드 -->
+        <div class="flex flex-col justify-center items-center lg:items-end">
+          <div class="bg-white p-4 rounded-xl border-2 border-neutral-200 text-center">
             <div id="qrcode-container" class="w-32 h-32 flex items-center justify-center"></div>
-            <div class="text-[11px] font-bold text-slate-700 mt-1">스마트폰/태블릿 QR</div>
+            <div class="text-xs font-bold text-neutral-600 mt-2">QR 코드로 바로 접속</div>
           </div>
         </div>
       </div>
 
-      <!-- 지문 / 낱말 선택 바 및 시험 시작 컨트롤러 -->
-      <div class="bg-slate-800/90 border border-slate-700 rounded-3xl p-5 shadow-lg flex flex-wrap items-center justify-between gap-4">
-        <!-- 모드 전환 + 지문/낱말 선택 및 커스텀 편집 -->
+      <!-- 모드 / 지문 선택 바 및 시험 시작 컨트롤러 -->
+      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[320px]">
-          <!-- 검정 모드 탭 -->
-          <div class="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-700">
+          <div class="inline-flex bg-neutral-100 p-1 rounded-xl border border-neutral-200">
             <button
               type="button"
               id="btn-mode-passage"
-              class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow cursor-pointer"
+              class="px-4 py-2.5 rounded-lg text-base font-bold transition bg-neutral-900 text-white cursor-pointer"
             >
-              📖 긴 글 검정
+              긴 글 검정
             </button>
             <button
               type="button"
               id="btn-mode-words"
-              class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white cursor-pointer"
+              class="px-4 py-2.5 rounded-lg text-base font-bold transition text-neutral-600 hover:text-neutral-950 cursor-pointer"
             >
-              🔤 낱말 검정
+              낱말 검정
             </button>
           </div>
 
           <select
             id="select-preset"
-            class="bg-slate-900 border border-indigo-500/50 text-white text-sm font-semibold rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer"
-          >
-            <!-- 프리셋 옵션들이 동적으로 들어감 -->
-          </select>
+            class="bg-white border-2 border-neutral-300 text-neutral-950 text-base font-bold rounded-xl px-4 py-2.5 focus:outline-none focus:border-blue-600 cursor-pointer"
+          ></select>
+
           <button
             type="button"
             id="btn-custom-passage"
-            class="px-3.5 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold rounded-xl border border-slate-600 transition flex items-center gap-1 cursor-pointer"
+            class="px-4 py-2.5 bg-white hover:bg-neutral-100 text-neutral-800 text-sm font-bold rounded-xl border-2 border-neutral-300 transition cursor-pointer"
           >
-            <span>✏️</span> <span id="btn-custom-passage-label">지문 직접 작성/수정</span>
+            <span id="btn-custom-passage-label">직접 입력/수정</span>
           </button>
         </div>
 
-        <!-- 카운트다운 및 시작 버튼 -->
         <div class="flex items-center gap-3">
-          <div class="flex items-center gap-2 text-xs font-semibold text-slate-300 bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-700">
+          <div class="flex items-center gap-2 text-sm font-bold text-neutral-700 bg-neutral-50 px-3.5 py-2.5 rounded-xl border border-neutral-200">
             <span>카운트다운</span>
-            <select id="select-countdown-sec" class="bg-slate-800 text-amber-300 font-bold rounded px-1.5 py-0.5 focus:outline-none">
+            <select id="select-countdown-sec" class="bg-white text-neutral-950 font-extrabold border border-neutral-300 rounded-lg px-2 py-0.5 focus:outline-none">
               <option value="3" selected>3초</option>
               <option value="5">5초</option>
             </select>
@@ -234,213 +182,167 @@
 
           <button
             id="btn-start-test"
-            class="px-8 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black font-jua text-xl rounded-2xl shadow-xl shadow-emerald-500/20 transition transform hover:scale-105 active:scale-95 flex items-center gap-2"
+            class="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-extrabold text-xl rounded-xl transition cursor-pointer"
           >
-            <span>🚀</span>
-            <span>시험 시작하기!</span>
+            시험 시작하기
           </button>
         </div>
       </div>
 
       <!-- 현재 선택된 지문 / 낱말 미리보기 -->
-      <div class="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-4 text-sm">
-        <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5 font-semibold">
-          <span id="preview-passage-info">📖 지문 정보: 소나기 (약 150자 / 300타)</span>
-          <span id="preview-mode-hint" class="text-indigo-400">학생들에게 이 글이 출제됩니다</span>
+      <div class="bg-neutral-50 border border-neutral-200 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600 mb-2 font-bold">
+          <span id="preview-passage-info" class="text-neutral-900">지문 정보 로딩 중...</span>
+          <span id="preview-mode-hint" class="text-neutral-500">학생들에게 이 내용이 출제됩니다</span>
         </div>
-        <div id="preview-passage-content" class="text-slate-300 font-normal leading-relaxed text-sm bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-          지문 내용 로딩 중...
+        <div id="preview-passage-content" class="text-neutral-900 font-medium leading-relaxed text-lg bg-white p-4 rounded-xl border border-neutral-200">
+          내용 불러오는 중...
         </div>
       </div>
 
-      <!-- 접속한 학생 명단 카드 그리드 (실시간 뿅뿅 연출) -->
-      <div class="space-y-3">
+      <!-- 접속한 학생 명단 카드 그리드 -->
+      <div class="space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-lg font-bold font-jua text-slate-200 flex items-center gap-2">
-            <span>👥</span> 접속 중인 학생들
-            <span id="student-waiting-count-badge" class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-2 py-0.5 rounded-full font-mono font-bold">0명 대기 중</span>
+          <h3 class="text-2xl font-extrabold text-neutral-950 flex items-center gap-3">
+            <span>접속 중인 학생</span>
+            <span id="student-waiting-count-badge" class="text-base bg-neutral-100 text-neutral-800 border border-neutral-300 px-3 py-0.5 rounded-lg font-bold">0명 대기 중</span>
           </h3>
-          <span class="text-xs text-slate-400">학생 이름에 마우스를 올리면 퇴장시킬 수 있습니다</span>
+          <span class="text-sm text-neutral-500 font-medium">학생 이름에 마우스를 올리면 퇴장시킬 수 있습니다</span>
         </div>
 
-        <!-- 학생이 없을 때 안내 -->
-        <div id="empty-students-notice" class="bg-slate-800/40 border-2 border-dashed border-slate-700 rounded-3xl p-12 text-center text-slate-400">
-          <div class="text-5xl mb-3">💻</div>
-          <div class="text-base font-bold text-slate-300 font-jua">아직 접속한 학생이 없습니다</div>
-          <p class="text-xs text-slate-500 mt-1">학생들에게 위의 방 번호(PIN)를 입력하고 들어오도록 안내해 주세요.</p>
+        <div id="empty-students-notice" class="bg-neutral-50 border-2 border-dashed border-neutral-300 rounded-2xl p-12 text-center text-neutral-500">
+          <div class="text-xl font-extrabold text-neutral-700">아직 접속한 학생이 없습니다</div>
+          <p class="text-base text-neutral-500 mt-2">학생들에게 위의 방 번호 6자리와 본인 이름을 입력해 입장하도록 안내하세요.</p>
         </div>
 
-        <!-- 학생 그리드 (최대 30명+ 반응형) -->
-        <div id="waiting-students-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          <!-- 학생 카드들이 동적으로 생성됨 -->
-        </div>
+        <div id="waiting-students-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
       </div>
 
     </div>
 
-    <!-- 2단계: 실시간 시험 중계 화면 (LIVE RACING & RANKING) -->
+    <!-- 2단계: 실시간 시험 중계 화면 -->
     <div id="teacher-view-live" class="hidden space-y-6">
 
-      <!-- 실시간 경기 현황 요약 바 -->
-      <div class="bg-slate-800/90 border border-indigo-500/30 rounded-3xl p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <div class="p-3 bg-indigo-600/30 border border-indigo-400/40 rounded-2xl">
-            <span class="text-2xl animate-pulse">⚡</span>
-          </div>
-          <div>
-            <div class="text-xs font-bold text-amber-300 uppercase tracking-wider">실시간 한글 타자 검정 진행 중</div>
-            <h2 id="live-passage-title" class="text-xl font-bold font-jua text-white">소나기 (황순원)</h2>
-          </div>
+      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="text-sm font-bold text-blue-700">실시간 타자 검정 진행 중</div>
+          <h2 id="live-passage-title" class="text-2xl sm:text-3xl font-extrabold text-neutral-950 mt-0.5">소나기 (황순원)</h2>
         </div>
 
-        <!-- 타이머 및 통계 -->
-        <div class="flex items-center gap-6">
+        <div class="flex flex-wrap items-center gap-6">
           <div class="text-center">
-            <div class="text-xs text-slate-400 font-semibold">경과 시간</div>
-            <div id="live-timer" class="text-3xl font-black font-mono text-cyan-300">00:00</div>
+            <div class="text-sm text-neutral-500 font-bold">경과 시간</div>
+            <div id="live-timer" class="text-3xl font-black font-mono text-neutral-950">00:00</div>
           </div>
           <div class="text-center">
-            <div class="text-xs text-slate-400 font-semibold">완주 현황</div>
-            <div class="text-2xl font-bold font-jua text-emerald-400">
-              <span id="live-completed-count">0</span> / <span id="live-total-count">0</span>명
+            <div class="text-sm text-neutral-500 font-bold">완주 현황</div>
+            <div class="text-3xl font-black text-emerald-700">
+              <span id="live-completed-count">0</span> / <span id="live-total-count">0</span><span class="text-base font-bold text-neutral-500">명</span>
             </div>
           </div>
           <div class="text-center">
-            <div class="text-xs text-slate-400 font-semibold">학급 평균 타수</div>
-            <div class="text-2xl font-bold font-jua text-amber-400">
-              <span id="live-avg-cpm">0</span> <span class="text-xs font-normal">타/분</span>
+            <div class="text-sm text-neutral-500 font-bold">학급 평균 타수</div>
+            <div class="text-3xl font-black text-blue-700">
+              <span id="live-avg-cpm">0</span> <span class="text-base font-bold text-neutral-500">타/분</span>
             </div>
           </div>
 
-          <!-- 시험 강제 종료 / 결과 발표 버튼 -->
           <button
             id="btn-finish-test"
-            class="px-6 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold font-jua rounded-2xl shadow-lg shadow-rose-600/30 transition transform hover:scale-105 active:scale-95"
+            class="px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-lg rounded-xl transition cursor-pointer"
           >
-            시험 종료 및 결과 발표 🏁
+            시험 종료 및 결과 발표
           </button>
         </div>
       </div>
 
-      <!-- 실시간 학생 타자 레이싱 트랙 리스트 -->
-      <div class="bg-slate-800/80 border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-3">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-700/60">
-          <h3 class="text-lg font-bold font-jua text-slate-200 flex items-center gap-2">
-            <span>🏎️</span> 실시간 타자 레이싱 (진행률 & 속도)
-          </h3>
-          <span class="text-xs text-slate-400">실시간으로 입력 진행률과 타수가 갱신됩니다</span>
+      <!-- 실시간 학생 진행 현황 -->
+      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+          <h3 class="text-xl font-extrabold text-neutral-950">실시간 타자 진행 현황</h3>
+          <span class="text-sm text-neutral-500 font-medium">학생별 진행률과 타수가 실시간으로 표시됩니다</span>
         </div>
 
-        <!-- 학생별 트랙 컨테이너 -->
-        <div id="racing-tracks-container" class="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
-          <!-- 학생 레이싱 트랙 요소들 -->
-        </div>
+        <div id="racing-tracks-container" class="space-y-3 max-h-[620px] overflow-y-auto pr-1"></div>
       </div>
 
     </div>
 
-    <!-- 3단계: 최종 결과 및 성적표 화면 (FINAL RESULTS & PODIUM) -->
-    <div id="teacher-view-results" class="hidden space-y-8 animate-fade-in">
+    <!-- 3단계: 최종 결과 및 성적표 화면 -->
+    <div id="teacher-view-results" class="hidden space-y-8">
 
-      <!-- 상단 결과 발표 헤더 & 액션 버튼 -->
-      <div class="bg-gradient-to-r from-indigo-900 to-slate-800 border-2 border-amber-400/40 rounded-3xl p-6 shadow-2xl flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <span class="text-4xl">👑</span>
-          <div>
-            <h2 class="text-2xl font-black font-jua text-amber-300">한글 타자 경시대회 최종 결과</h2>
-            <p class="text-xs text-slate-300 mt-0.5">모든 학생들의 타자 검정이 종료되었습니다.</p>
-          </div>
+      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-3xl font-black text-neutral-950">한글 타자 경시대회 최종 결과</h2>
+          <p class="text-base text-neutral-600 mt-1">모든 학생들의 타자 검정이 종료되었습니다.</p>
         </div>
 
         <div class="flex items-center gap-3">
-          <!-- 엑셀 CSV 다운로드 버튼 -->
           <button
             id="btn-download-csv"
-            class="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold rounded-2xl shadow-lg shadow-emerald-600/30 transition flex items-center gap-2 text-sm"
+            class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition text-base cursor-pointer"
           >
-            <span>📊</span>
-            <span>성적표 엑셀(CSV) 다운로드</span>
+            성적표 엑셀(CSV) 다운로드
           </button>
 
-          <!-- 다시 시험 준비 버튼 -->
           <button
             id="btn-reset-contest"
-            class="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-600/30 transition flex items-center gap-2 text-sm"
+            class="px-5 py-3 bg-neutral-900 hover:bg-neutral-800 text-white font-bold rounded-xl transition text-base cursor-pointer"
           >
-            <span>🔄</span>
-            <span>다음 시험 준비 (재도전)</span>
+            다음 시험 준비
           </button>
         </div>
       </div>
 
-      <!-- 포디움 시상대 (1위, 2위, 3위 트로피) -->
-      <div id="podium-section" class="bg-slate-800/90 border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-xl">
-        <h3 class="text-center font-jua text-2xl text-amber-300 mb-6 flex items-center justify-center gap-2">
-          <span>✨</span> 영광의 명예의 전당 <span>✨</span>
-        </h3>
+      <!-- 시상대 (1위, 2위, 3위) -->
+      <div id="podium-section" class="bg-white border-2 border-neutral-200 rounded-2xl p-6 sm:p-8">
+        <h3 class="text-center text-2xl font-extrabold text-neutral-950 mb-8">상위 1 · 2 · 3위</h3>
 
-        <div class="flex justify-center items-end gap-3 sm:gap-6 max-w-2xl mx-auto pt-6 pb-2">
-          <!-- 2등 은메달 -->
-          <div id="podium-2" class="flex-1 flex flex-col items-center">
-            <div class="text-4xl mb-2">🥈</div>
-            <div class="text-3xl mb-1" id="podium-2-avatar">🦊</div>
-            <div class="font-bold text-slate-200 text-sm sm:text-base text-center" id="podium-2-name">2등</div>
-            <div class="text-xs font-mono font-bold text-cyan-300 mt-0.5" id="podium-2-cpm">0타/분</div>
-            <div class="w-full bg-gradient-to-t from-slate-700 to-slate-600 rounded-t-2xl h-36 flex flex-col items-center justify-center border-t-4 border-slate-400 shadow-lg mt-3">
-              <span class="text-3xl font-black font-jua text-slate-200">2위</span>
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl mx-auto items-end">
+          <!-- 2위 -->
+          <div id="podium-2" class="order-2 sm:order-1 bg-neutral-50 border-2 border-neutral-300 border-t-8 border-t-neutral-400 rounded-2xl p-6 text-center space-y-2">
+            <div class="inline-block px-3.5 py-1 rounded-full bg-neutral-200 text-neutral-800 font-extrabold text-base">2위</div>
+            <div class="text-2xl sm:text-3xl font-black text-neutral-950 pt-1" id="podium-2-name">참가자 없음</div>
+            <div class="text-lg font-bold text-neutral-700" id="podium-2-cpm">-</div>
           </div>
 
-          <!-- 1등 금메달 -->
-          <div id="podium-1" class="flex-1 flex flex-col items-center -mt-8">
-            <div class="text-5xl mb-2 animate-bounce">👑</div>
-            <div class="text-4xl mb-1" id="podium-1-avatar">🦁</div>
-            <div class="font-bold text-amber-300 text-base sm:text-lg text-center" id="podium-1-name">1등</div>
-            <div class="text-sm font-mono font-bold text-amber-400 mt-0.5" id="podium-1-cpm">0타/분</div>
-            <div class="w-full bg-gradient-to-t from-amber-600 to-amber-500 rounded-t-2xl h-48 flex flex-col items-center justify-center border-t-4 border-amber-300 shadow-2xl shadow-amber-500/30 mt-3">
-              <span class="text-4xl font-black font-jua text-slate-950">1위</span>
-            </div>
+          <!-- 1위 -->
+          <div id="podium-1" class="order-1 sm:order-2 bg-amber-50/50 border-2 border-amber-400 border-t-8 border-t-amber-500 rounded-2xl p-8 text-center space-y-2 shadow-sm">
+            <div class="inline-block px-4 py-1 rounded-full bg-amber-400 text-neutral-950 font-black text-lg">1위</div>
+            <div class="text-3xl sm:text-4xl font-black text-neutral-950 pt-1" id="podium-1-name">참가자 없음</div>
+            <div class="text-xl font-extrabold text-blue-700" id="podium-1-cpm">-</div>
           </div>
 
-          <!-- 3등 동메달 -->
-          <div id="podium-3" class="flex-1 flex flex-col items-center">
-            <div class="text-4xl mb-2">🥉</div>
-            <div class="text-3xl mb-1" id="podium-3-avatar">🐰</div>
-            <div class="font-bold text-slate-200 text-sm sm:text-base text-center" id="podium-3-name">3등</div>
-            <div class="text-xs font-mono font-bold text-cyan-300 mt-0.5" id="podium-3-cpm">0타/분</div>
-            <div class="w-full bg-gradient-to-t from-amber-900/80 to-amber-800/80 rounded-t-2xl h-28 flex flex-col items-center justify-center border-t-4 border-amber-700 shadow-lg mt-3">
-              <span class="text-2xl font-black font-jua text-amber-200">3위</span>
-            </div>
+          <!-- 3위 -->
+          <div id="podium-3" class="order-3 bg-neutral-50 border-2 border-neutral-300 border-t-8 border-t-amber-700 rounded-2xl p-6 text-center space-y-2">
+            <div class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 font-extrabold text-base">3위</div>
+            <div class="text-2xl sm:text-3xl font-black text-neutral-950 pt-1" id="podium-3-name">참가자 없음</div>
+            <div class="text-lg font-bold text-neutral-700" id="podium-3-cpm">-</div>
           </div>
         </div>
       </div>
 
-      <!-- 전체 학생 성적표 테이블 (30명 일괄 조회) -->
-      <div class="bg-slate-800/90 border border-slate-700 rounded-3xl p-6 shadow-xl space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-bold font-jua text-slate-200 flex items-center gap-2">
-            <span>📋</span> 학급 전체 성적표 (순위 순)
-          </h3>
-          <span class="text-xs text-slate-400">완주 여부 &gt; 진행률 &gt; 타수(CPM) &gt; 정확도 &gt; 적은 오타수 &gt; 소요시간 기준</span>
+      <!-- 학급 전체 성적표 테이블 -->
+      <div class="bg-white border-2 border-neutral-200 rounded-2xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-2xl font-extrabold text-neutral-950">학급 전체 성적표</h3>
+          <span class="text-sm text-neutral-500 font-semibold">완주 여부 &gt; 진행률 &gt; 타수(CPM) &gt; 정확도 &gt; 적은 오타수 &gt; 소요시간 기준</span>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-slate-700">
-          <table class="w-full text-left text-sm text-slate-300">
-            <thead class="bg-slate-900/90 text-xs uppercase text-slate-400 font-bold border-b border-slate-700">
+        <div class="overflow-x-auto rounded-xl border border-neutral-200">
+          <table class="w-full text-left text-base sm:text-lg text-neutral-800">
+            <thead class="bg-neutral-100 text-sm sm:text-base text-neutral-700 font-extrabold border-b border-neutral-200">
               <tr>
-                <th class="py-3.5 px-4 text-center">순위</th>
-                <th class="py-3.5 px-4 text-center">번호</th>
-                <th class="py-3.5 px-4">학생 이름</th>
-                <th class="py-3.5 px-4 text-center">최고 타수</th>
-                <th class="py-3.5 px-4 text-center">정확도</th>
-                <th class="py-3.5 px-4 text-center">오타 수</th>
-                <th class="py-3.5 px-4 text-center">소요 시간</th>
-                <th class="py-3.5 px-4 text-center">완주 여부</th>
+                <th class="py-4 px-4 text-center">순위</th>
+                <th class="py-4 px-5">학생 이름</th>
+                <th class="py-4 px-4 text-center">최고 타수</th>
+                <th class="py-4 px-4 text-center">정확도</th>
+                <th class="py-4 px-4 text-center">오타 수</th>
+                <th class="py-4 px-4 text-center">소요 시간</th>
+                <th class="py-4 px-4 text-center">완주 여부</th>
               </tr>
             </thead>
-            <tbody id="results-table-body" class="divide-y divide-slate-700/60 font-medium">
-              <!-- 결과 행 동적 삽입 -->
-            </tbody>
+            <tbody id="results-table-body" class="divide-y divide-neutral-200 font-semibold"></tbody>
           </table>
         </div>
       </div>
@@ -449,48 +351,48 @@
 
   </main>
 
-  <!-- 커스텀 지문 / 낱말 작성 모달 (선생님이 원하는 내용 직접 입력) -->
-  <div id="modal-custom-passage" style="display: none;" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 items-center justify-center p-4">
-    <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-        <h3 id="custom-modal-title" class="text-lg font-bold font-jua text-white flex items-center gap-2">
-          <span>✏️</span> 검정 지문 직접 입력하기
+  <!-- 커스텀 지문 / 낱말 작성 모달 -->
+  <div id="modal-custom-passage" style="display: none;" class="fixed inset-0 bg-black/40 z-50 items-center justify-center p-4">
+    <div class="bg-white border-2 border-neutral-200 rounded-2xl max-w-xl w-full p-6 sm:p-8 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+        <h3 id="custom-modal-title" class="text-xl font-extrabold text-neutral-950">
+          검정 지문 직접 입력하기
         </h3>
-        <button id="btn-close-modal" class="text-slate-400 hover:text-white text-2xl font-bold cursor-pointer">&times;</button>
+        <button id="btn-close-modal" class="text-neutral-400 hover:text-neutral-900 text-2xl font-bold cursor-pointer">&times;</button>
       </div>
 
-      <div class="space-y-3">
+      <div class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1">제목</label>
+          <label class="block text-sm font-bold text-neutral-800 mb-1.5">제목</label>
           <input
             type="text"
             id="custom-passage-title"
             placeholder="예: 우리 반 알림장 / 5단원 핵심 낱말"
-            class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full bg-white border-2 border-neutral-300 text-neutral-950 rounded-xl px-4 py-2.5 text-base font-semibold focus:outline-none focus:border-blue-600"
           >
         </div>
 
         <div>
-          <label id="custom-content-label" class="block text-xs font-bold text-slate-300 mb-1">지문 내용 (한 단락 이상 또는 긴 문장)</label>
+          <label id="custom-content-label" class="block text-sm font-bold text-neutral-800 mb-1.5">지문 내용</label>
           <textarea
             id="custom-passage-content"
             rows="5"
             placeholder="학생들이 입력할 내용을 여기에 입력하거나 붙여넣으세요..."
-            class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl p-4 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed resize-none"
+            class="w-full bg-white border-2 border-neutral-300 text-neutral-950 rounded-xl p-4 text-base font-medium focus:outline-none focus:border-blue-600 leading-relaxed resize-none"
           ></textarea>
         </div>
 
-        <div class="flex items-center justify-between text-xs text-slate-400">
+        <div class="flex items-center justify-between text-sm text-neutral-500 font-semibold">
           <span id="custom-char-count">총 0자 (약 0타)</span>
           <span id="custom-recommend-hint">초등학생 권장: 100자 ~ 250자</span>
         </div>
       </div>
 
-      <div class="flex justify-end gap-2 pt-3 border-t border-slate-700">
-        <button id="btn-cancel-custom" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded-xl text-xs font-bold transition cursor-pointer">
+      <div class="flex justify-end gap-2.5 pt-4 border-t border-neutral-200">
+        <button id="btn-cancel-custom" class="px-5 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-xl text-sm font-bold transition cursor-pointer">
           취소
         </button>
-        <button id="btn-save-custom" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+        <button id="btn-save-custom" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition cursor-pointer">
           적용하기
         </button>
       </div>
@@ -498,111 +400,19 @@
   </div>
 
   <!-- 푸터 -->
-  <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-800">
-    초등학교 학급용 실시간 한글 타자 검정 시스템 &copy; 2026 | 선생님 관리자 패널
+  <footer class="py-4 text-center text-sm text-neutral-400 border-t border-neutral-100">
+    한글 타자 경시대회 관리자 대시보드
   </footer>
 
-  <!-- 클라이언트 로직 스크립트 -->
   <script>
-    // 1. 기본 지문 프리셋 보장 (외부 파일 로드 실패 대비 인라인 내장)
     const BACKUP_PRESETS = [
       {
         id: "preset-1",
+        mode: "passage",
         title: "소나기 (황순원)",
         category: "초등 저학년 추천",
         timeLimit: 180,
         content: "소년은 개울가에서 소나기를 만났다. 둘은 원두막으로 달려가 비를 피했다. 빗방울이 굵어지더니 천둥소리가 쿵쿵 울렸다. 소녀의 분홍 스웨터가 빗물에 젖어 살갗에 달라붙어 있었다. 소년은 비가 그치기를 기다리며 소녀에게 익은 수수꽃다리를 내밀었다."
-      },
-      {
-        id: "preset-2",
-        title: "어린 왕자와 여우 (생텍쥐페리)",
-        category: "초등 중학년 추천",
-        timeLimit: 240,
-        content: "여우가 말했다. 너는 나에게 아직은 수많은 다른 소년들과 다를 바 없는 한 소년에 지나지 않아. 그래서 난 네가 없어도 괜찮아. 하지만 네가 나를 길들인다면 우리는 서로에게 이 세상에서 오직 하나뿐인 존재가 될 거야. 내 비밀은 아주 단순해. 마음으로 보아야만 분명하게 볼 수 있어. 중요한 것은 눈에 보이지 않아."
-      },
-      {
-        id: "preset-3",
-        title: "훈민정음 서문 (세종대왕)",
-        category: "초등 고학년 추천",
-        timeLimit: 240,
-        content: "나랏말이 중국과 달라 문자와 서로 통하지 아니하므로, 이런 까닭으로 어리석은 백성이 이르고자 하는 바가 있어도 마침내 제 뜻을 펴지 못하는 사람이 많으니라. 내가 이를 가엾게 여겨 새로 스물여덟 자를 만드니, 모든 사람들로 하여금 쉽게 익혀 날마다 쓰는 데 편하게 하고자 할 따름이니라."
-      },
-      {
-        id: "preset-4",
-        title: "애국가 (1절~2절)",
-        category: "상식 및 애국심",
-        timeLimit: 180,
-        content: "동해 물과 백두산이 마르고 닳도록 하느님이 보우하사 우리나라 만세. 무궁화 삼천리 화려 강산 대한 사람 대한으로 길이 보전하세. 남산 위에 저 소나무 철갑을 두른 듯 바람 서리 불변함은 우리 기상일세. 무궁화 삼천리 화려 강산 대한 사람 대한으로 길이 보전하세."
-      },
-      {
-        id: "preset-5",
-        title: "강아지 똥 (권정생)",
-        category: "따뜻한 동화",
-        timeLimit: 240,
-        content: "강아지 똥은 자기가 더럽고 쓸모없는 존재라고 생각하며 슬퍼했습니다. 그러던 봄날, 흙 속에 싹을 틔운 노란 민들레가 다정하게 말을 건넸습니다. 민들레는 예쁜 꽃을 피우기 위해 강아지 똥의 거름이 필요하다고 했습니다. 강아지 똥은 온몸을 녹여 민들레 뿌리를 꼭 안아 주었고, 마침내 눈부신 꽃 한 송이가 피어났습니다."
-      },
-      {
-        id: "preset-6",
-        title: "서시 (윤동주)",
-        category: "시와 문학",
-        timeLimit: 180,
-        content: "죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를, 잎새에 이는 바람에도 나는 괴로워했다. 별을 노래하는 마음으로 모든 죽어 가는 것을 사랑해야지. 그리고 나한테 주어진 길을 걸어가야겠다. 오늘 밤에도 별이 바람에 스치운다."
-      },
-      {
-        id: "preset-7",
-        title: "별주부전 (토끼와 자라)",
-        category: "전래동화와 지혜",
-        timeLimit: 240,
-        content: "토끼는 용궁에 잡혀가 배를 갈릴 위기에 처하자, 꾀를 내어 용왕에게 말했습니다. 제 간은 신령스러운 보물이라 육지에 꺼내어 바위 위에 잘 말려 두었습니다. 저를 육지로 데려다주시면 얼른 간을 가져오겠습니다. 어리석은 용왕은 토끼의 말을 믿고 자라에게 토끼를 태워 보내 주었습니다. 모래펄에 닿자마자 토끼는 껑충 뛰어 숲속으로 달아났습니다."
-      },
-      {
-        id: "preset-8",
-        title: "흥부와 놀부 (박 타는 날)",
-        category: "전래동화와 권선징악",
-        timeLimit: 240,
-        content: "마음씨 착한 흥부는 다리가 부러진 제비 새끼를 정성껏 치료해 주었습니다. 이듬해 봄, 건강해진 제비는 흥부에게 은혜를 갚기 위해 박씨 하나를 물어다 주었습니다. 지붕 위에 심은 박을 타자 금은보화와 비단이 와르르 쏟아져 나와 흥부네는 큰 부자가 되었습니다. 욕심 많은 형 놀부도 소식을 듣고 억지로 제비 다리를 부러뜨렸지만 결국 큰 벌을 받았습니다."
-      },
-      {
-        id: "preset-9",
-        title: "동백꽃 (김유정)",
-        category: "한국 명작 소설",
-        timeLimit: 240,
-        content: "오늘도 또 우리 수탉이 점순이네 수탉에게 쪼이었다. 내가 점심을 먹고 나무를 하러 갈 양으로 나올 때였다. 산기슭 바위 뒤에서 점순이가 앙큼하게 수탉을 몰고 와 싸움을 붙이고 있었다. 점순이는 나를 보더니 바구니 속에서 김이 푹푹 나는 감자 세 개를 꺼내어 내 손에 불쑥 쥐어 주었다. 너 봄감자가 맛있단다. 느 집엔 이거 없지?"
-      },
-      {
-        id: "preset-10",
-        title: "백범일지 - 나의 소원 (김구)",
-        category: "역사와 위인",
-        timeLimit: 240,
-        content: "나는 우리나라가 세계에서 가장 아름다운 나라가 되기를 원한다. 가장 부강한 나라가 되기를 원하는 것은 아니다. 우리의 부력은 우리의 생활을 풍족히 할 만하고, 우리의 강력은 남의 침략을 막을 만하면 족하다. 오직 한없이 가지고 싶은 것은 높은 문화의 힘이다. 문화의 힘은 우리 자신을 행복하게 하고, 나아가 남에게도 행복을 주기 때문이다."
-      },
-      {
-        id: "preset-11",
-        title: "마당을 나온 암탉 (황선미)",
-        category: "꿈과 용기",
-        timeLimit: 240,
-        content: "잎싹은 양계장의 좁은 닭장을 벗어나 마당으로, 더 넓은 저수지로 나아갔습니다. 알을 품어 병아리를 기르고 싶다는 간절한 소망 하나로 온갖 위험을 헤쳐 나갔습니다. 자신과 다른 청둥오리 초록머리를 자식처럼 지극정성으로 돌보며, 잎싹은 진정한 어머니이자 자유로운 날개의 의미를 깨달았습니다. 사랑은 두려움을 이기고 꿈을 날아오르게 합니다."
-      },
-      {
-        id: "preset-12",
-        title: "난중일기 (이순신)",
-        category: "호국과 결의",
-        timeLimit: 240,
-        content: "한산섬 달 밝은 밤에 수루에 혼자 앉아 큰 칼 옆에 차고 깊은 시름 하는 차에, 어디서 들려오는 일성호가는 나의 애를 끊나니. 죽기를 각오하면 살 것이요, 살고자 꾀하면 죽을 것이다. 한 사람이 길목을 잘 지키면 천 사람의 군사도 두렵게 할 수 있다. 바다를 지키지 못하면 나라를 온전히 보전할 수 없으니, 오직 충성과 의리로써 왜적을 격멸할 뿐이다."
-      },
-      {
-        id: "preset-13",
-        title: "바른 디지털 언어 생활",
-        category: "정보통신 윤리",
-        timeLimit: 180,
-        content: "키보드로 치는 글자 하나하나에는 나의 마음과 인격이 그대로 담겨 있습니다. 얼굴이 보이지 않는 온라인 세상일수록 따뜻하고 고운 말을 써야 합니다. 상처를 주는 악플 대신 힘이 되는 칭찬과 응원의 댓글을 남겨 보세요. 내가 건넨 다정한 말 한마디가 친구의 하루를 밝고 환하게 비추는 따스한 등불이 됩니다."
-      },
-      {
-        id: "preset-14",
-        title: "어머니의 편지와 선비의 길 (정약용)",
-        category: "인성과 배움",
-        timeLimit: 240,
-        content: "부지런함과 검소함은 집안을 일으키고 마음을 맑게 하는 근본이다. 책을 읽는다는 것은 옛 성현들의 깊은 뜻을 배우고 올바른 삶의 길을 찾는 일이다. 어려운 이웃을 보면 먼저 손을 내밀고, 남의 허물을 보기보다 내 허물을 먼저 살펴라. 마음속에 참된 정성을 품고 날마다 조금씩 자신을 갈고닦는다면 참된 어른으로 자라날 것이다."
       }
     ];
 
@@ -620,20 +430,19 @@
 
     const PRESETS = (typeof DEFAULT_PRESETS !== 'undefined' && Array.isArray(DEFAULT_PRESETS))
       ? DEFAULT_PRESETS.map(p => ({ mode: 'passage', ...p }))
-      : BACKUP_PRESETS.map(p => ({ mode: 'passage', ...p }));
+      : BACKUP_PRESETS;
 
     const WORD_SETS = (typeof WORD_PRESETS !== 'undefined' && Array.isArray(WORD_PRESETS))
       ? WORD_PRESETS.map(w => ({ mode: 'words', content: w.content || w.words.join(' '), ...w }))
       : BACKUP_WORD_PRESETS;
 
-    // 🔒 선생님 전용 비밀번호 인증 로직 (비밀번호: 4321)
+    // 선생님 전용 비밀번호 인증 (4321)
     const TEACHER_PASSWORD = '4321';
     const lockOverlay = document.getElementById('teacher-lock-overlay');
     const authForm = document.getElementById('form-teacher-auth');
     const inputPassword = document.getElementById('input-teacher-password');
     const authErrorMsg = document.getElementById('auth-error-msg');
 
-    // 이미 이번 세션에서 인증을 완료했는지 체크 (새로고침 시 재입력 방지)
     if (sessionStorage.getItem('teacher_auth_passed') === 'true') {
       if (lockOverlay) lockOverlay.style.display = 'none';
     }
@@ -655,7 +464,6 @@
       });
     }
 
-    // 한글 유틸리티 보장
     if (typeof HangulUtil === 'undefined') {
       window.HangulUtil = {
         getTotalStrokes: function(txt) { return (txt || '').length * 2; },
@@ -664,12 +472,9 @@
       };
     }
 
-    // 학생 고유 식별 키 & 안전한 DOM ID 변환
     function makeStudentKey(s) {
       if (typeof window.getStudentKey === 'function') return window.getStudentKey(s);
-      const seat = String(s?.seatNumber ?? '-').trim();
-      const name = String(s?.name ?? '').trim();
-      return `${seat}::${name}`;
+      return String(s?.name ?? '').trim();
     }
 
     function safeDomId(key) {
@@ -691,14 +496,10 @@
         const aTime = (typeof a.elapsedSeconds === 'number' && a.elapsedSeconds > 0) ? a.elapsedSeconds : 999999;
         const bTime = (typeof b.elapsedSeconds === 'number' && b.elapsedSeconds > 0) ? b.elapsedSeconds : 999999;
         if (aTime !== bTime) return aTime - bTime;
-        const aSeat = parseInt(a.seatNumber, 10) || 999;
-        const bSeat = parseInt(b.seatNumber, 10) || 999;
-        if (aSeat !== bSeat) return aSeat - bSeat;
         return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
       });
     }
 
-    // Vercel/Cloudflare 등 정적 호스팅 감지 (불필요한 로컬 Socket.IO 중복 연결 차단)
     const isStaticCloudHost = (
       window.location.protocol === 'file:' ||
       /\.(vercel\.app|pages\.dev|workers\.dev|netlify\.app|github\.io)$/i.test(window.location.hostname)
@@ -709,7 +510,6 @@
       !/^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(window.location.hostname)
     );
 
-    // 소켓 초기화 (로컬 서버 or 클라우드 브릿지)
     let socket = null;
     try {
       if (typeof io !== 'undefined' && !isStaticCloudHost) {
@@ -729,14 +529,13 @@
     }
 
     // 상태 관리
-    let roomPin = Math.floor(100000 + Math.random() * 900000).toString(); // 기본 6자리 핀 즉시 생성
-    let currentMode = 'passage'; // 'passage' | 'words'
+    let roomPin = Math.floor(100000 + Math.random() * 900000).toString();
+    let currentMode = 'passage';
     let currentPassage = PRESETS[0];
-    let studentsMap = new Map(); // studentKey(번호::이름) -> student (중복 카운트 원천 차단!)
+    let studentsMap = new Map(); // studentKey(이름) -> student
     let liveTimerInterval = null;
     let testStartTime = null;
     let finalRankings = [];
-    let mockSimulationInterval = null;
     let isTestLive = false;
     let hasShownFinalResults = false;
 
@@ -775,7 +574,6 @@
     const btnResetContest = document.getElementById('btn-reset-contest');
     const resultsTableBody = document.getElementById('results-table-body');
 
-    // 모달 DOM
     const modalCustomPassage = document.getElementById('modal-custom-passage');
     const customModalTitle = document.getElementById('custom-modal-title');
     const customContentLabel = document.getElementById('custom-content-label');
@@ -788,23 +586,20 @@
     const customPassageContent = document.getElementById('custom-passage-content');
     const customCharCount = document.getElementById('custom-char-count');
 
-    // 모드 전환 함수 (긴 글 검정 <-> 낱말 검정)
     function switchMode(mode, shouldEmit = true) {
       currentMode = (mode === 'words') ? 'words' : 'passage';
       const activeList = (currentMode === 'words') ? WORD_SETS : PRESETS;
 
-      // 탭 버튼 스타일 갱신
       if (currentMode === 'words') {
-        btnModeWords.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow cursor-pointer';
-        btnModePassage.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white cursor-pointer';
+        btnModeWords.className = 'px-4 py-2.5 rounded-lg text-base font-bold transition bg-neutral-900 text-white cursor-pointer';
+        btnModePassage.className = 'px-4 py-2.5 rounded-lg text-base font-bold transition text-neutral-600 hover:text-neutral-950 cursor-pointer';
         if (btnCustomPassageLabel) btnCustomPassageLabel.innerText = '낱말 목록 직접 입력';
       } else {
-        btnModePassage.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow cursor-pointer';
-        btnModeWords.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white cursor-pointer';
+        btnModePassage.className = 'px-4 py-2.5 rounded-lg text-base font-bold transition bg-neutral-900 text-white cursor-pointer';
+        btnModeWords.className = 'px-4 py-2.5 rounded-lg text-base font-bold transition text-neutral-600 hover:text-neutral-950 cursor-pointer';
         if (btnCustomPassageLabel) btnCustomPassageLabel.innerText = '지문 직접 작성/수정';
       }
 
-      // 드롭다운 목록 갱신
       if (selectPreset) {
         selectPreset.innerHTML = activeList.map(p => `
           <option value="${p.id}">${p.title} (${p.category})</option>
@@ -821,7 +616,7 @@
     if (btnModePassage) btnModePassage.addEventListener('click', () => switchMode('passage', true));
     if (btnModeWords) btnModeWords.addEventListener('click', () => switchMode('words', true));
 
-    // 학생 목록 안전 동기화 (동일 번호+이름 중복 원천 차단)
+    // 학생 목록 안전 동기화 (중복 카운트 원천 차단)
     function syncStudentList(studentList) {
       if (!Array.isArray(studentList)) return;
 
@@ -833,16 +628,14 @@
 
         const prev = studentsMap.get(key);
         if (prev && isTestLive && (prev.progress || 0) > (s.progress || 0) && !s.isCompleted) {
-          // 진행 중 재연결로 초기화된 데이터가 기존 진행률을 덮어쓰지 않도록 보호
           studentsMap.set(key, { ...prev, socketId: s.socketId, studentKey: key });
         } else {
           studentsMap.set(key, { ...s, studentKey: key });
         }
       });
 
-      // 가상 학생(isMock)은 유지하되, 서버 목록에서 퇴장한 실제 학생은 깔끔히 제거
-      for (const [key, s] of studentsMap.entries()) {
-        if (!s.isMock && !incomingKeys.has(key)) {
+      for (const key of Array.from(studentsMap.keys())) {
+        if (!incomingKeys.has(key)) {
           studentsMap.delete(key);
         }
       }
@@ -863,35 +656,30 @@
       return null;
     }
 
-    // 1. 방 초기화 및 핀번호 즉각 표시
-    function initializeRoom() {
-      if (displayPin) {
-        displayPin.innerText = roomPin;
-      }
+    let currentPublicUrl = isPublicHttpsHost ? window.location.origin : null;
+    let currentLocalIps = [];
+    let currentPort = 3000;
 
+    function initializeRoom() {
+      if (displayPin) displayPin.innerText = roomPin;
       switchMode('passage', false);
-      const initialPublicUrl = isPublicHttpsHost ? window.location.origin : null;
-      if (initialPublicUrl) currentPublicUrl = initialPublicUrl;
-      renderJoinUrls([window.location.hostname || 'localhost'], window.location.port || (window.location.protocol === 'https:' ? '443' : '3000'), roomPin, currentPublicUrl);
+      renderJoinUrls(
+        [window.location.hostname || 'localhost'],
+        window.location.port || (window.location.protocol === 'https:' ? '443' : '3000'),
+        roomPin,
+        currentPublicUrl
+      );
       if (socket) {
         socket.emit('teacher:create_room', { pin: roomPin, passage: currentPassage }, () => {});
       }
     }
 
-    // 소켓 이벤트 바인딩
-    let currentPublicUrl = isPublicHttpsHost ? window.location.origin : null;
-    let currentLocalIps = [];
-    let currentPort = 3000;
-
     if (socket) {
       socket.on('connect', () => {
-        console.log('✅ 서버 연결 성공! ID:', socket.id);
         const connIndicator = document.getElementById('conn-indicator');
         if (connIndicator) {
-          connIndicator.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span><span>서버 정상 연결</span>';
-          connIndicator.className = 'flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+          connIndicator.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span><span>서버 연결됨</span>';
         }
-        // 서버에 고정된 roomPin으로 방 생성/재연결 동기화 (기존 접속 학생 유지)
         socket.emit('teacher:create_room', { pin: roomPin, passage: currentPassage }, (res) => {
           if (res && res.success && res.pin) {
             roomPin = res.pin;
@@ -915,32 +703,45 @@
         }
       });
 
-      socket.on('connect_error', (err) => {
-        console.warn('⚠️ 서버 연결 대기 중 (클라우드 브릿지 사용 중)');
+      socket.on('room:student_list', (studentList) => {
+        syncStudentList(studentList);
+      });
+
+      socket.on('room:test_started', ({ startTime }) => {
+        onTestStarted(startTime);
+      });
+
+      socket.on('room:student_progress', (data) => {
+        onStudentProgress(data);
+      });
+
+      socket.on('room:student_completed', (student) => {
+        onStudentCompleted(student);
+      });
+
+      socket.on('room:test_finished', ({ rankings }) => {
+        onTestFinished(rankings);
       });
     }
 
-    // 접속 안내 URL 및 QR 코드 생성
     function renderJoinUrls(ips, port, pin, publicUrl) {
       if (!joinUrlsContainer) return;
       joinUrlsContainer.innerHTML = '';
 
       const effectivePublicUrl = publicUrl || (isPublicHttpsHost ? window.location.origin : null);
 
-      // 1) 외부 인터넷 접속 주소 표시 (Vercel / Cloudflare / 터널 등)
       if (effectivePublicUrl) {
         const pubDiv = document.createElement('div');
-        pubDiv.className = 'bg-emerald-950/90 border-2 border-emerald-400 px-4 py-3 rounded-xl text-base font-mono font-extrabold text-emerald-300 tracking-wide flex items-center justify-between gap-2 shadow-lg';
-        pubDiv.innerHTML = `<span class="truncate">${effectivePublicUrl}</span> <span class="text-xs bg-emerald-500 text-slate-950 font-sans font-bold px-2 py-0.5 rounded-full shrink-0">🌐 전교생 접속 주소</span>`;
+        pubDiv.className = 'bg-neutral-50 border-2 border-neutral-300 px-4 py-3 rounded-xl text-base sm:text-lg font-mono font-extrabold text-neutral-950 flex items-center justify-between gap-2';
+        pubDiv.innerHTML = `<span class="truncate">${effectivePublicUrl}</span> <span class="text-xs bg-blue-600 text-white font-sans font-bold px-2.5 py-1 rounded-md shrink-0">접속 주소</span>`;
         joinUrlsContainer.appendChild(pubDiv);
       } else {
         const waitDiv = document.createElement('div');
-        waitDiv.className = 'bg-slate-900/70 border border-amber-400/40 px-4 py-2 rounded-xl text-xs font-sans font-semibold text-amber-300 flex items-center gap-2';
-        waitDiv.innerHTML = `<span class="animate-spin">⏳</span> <span>학교 와이파이용 외부 인터넷 주소 자동 생성 중 (약 5초)...</span>`;
+        waitDiv.className = 'bg-neutral-50 border border-neutral-200 px-4 py-2.5 rounded-xl text-sm font-semibold text-neutral-600';
+        waitDiv.innerText = '외부 접속 주소 준비 중...';
         joinUrlsContainer.appendChild(waitDiv);
       }
 
-      // 2) 로컬 네트워크 IP 표시 (로컬 서버 실행 중일 때만 표시)
       const currentHost = window.location.hostname || 'localhost';
       const targetIps = (ips && ips.length > 0) ? ips : [currentHost];
 
@@ -951,13 +752,12 @@
           const studentUrl = `${protocol}//${ip}${portStr}`;
 
           const div = document.createElement('div');
-          div.className = 'bg-slate-900/90 border border-indigo-400/40 px-4 py-2 rounded-xl text-sm font-mono font-bold text-cyan-300 tracking-wider flex items-center justify-between';
-          div.innerHTML = `<span>${studentUrl}</span> <span class="text-xs text-indigo-400 font-sans">같은 공유기용</span>`;
+          div.className = 'bg-neutral-50 border border-neutral-300 px-4 py-2.5 rounded-xl text-base font-mono font-bold text-neutral-900 flex items-center justify-between';
+          div.innerHTML = `<span>${studentUrl}</span> <span class="text-xs text-neutral-500 font-sans font-bold">교실 네트워크</span>`;
           joinUrlsContainer.appendChild(div);
         });
       }
 
-      // QR 코드 안전하게 생성 (외부 접속 주소 우선 적용)
       if (qrcodeContainer) {
         qrcodeContainer.innerHTML = '';
         const primaryIp = targetIps[0];
@@ -972,20 +772,17 @@
               text: primaryUrl,
               width: 120,
               height: 120,
-              colorDark: "#0f172a",
-              colorLight: "#ffffff",
+              colorDark: '#111827',
+              colorLight: '#ffffff',
               correctLevel: QRCode.CorrectLevel.M
             });
           } catch (e) {
-            qrcodeContainer.innerHTML = `<div class="text-[10px] text-slate-500 p-2 text-center">PIN: ${pin}</div>`;
+            qrcodeContainer.innerHTML = `<div class="text-xs font-bold text-neutral-600 p-2 text-center">PIN: ${pin}</div>`;
           }
-        } else {
-          qrcodeContainer.innerHTML = `<div class="text-xs font-bold text-slate-700 p-4 text-center">PIN<br><span class="text-indigo-600 text-lg">${pin}</span></div>`;
         }
       }
     }
 
-    // 프리셋 선택 변경
     if (selectPreset) {
       selectPreset.addEventListener('change', (e) => {
         const activeList = (currentMode === 'words') ? WORD_SETS : PRESETS;
@@ -1001,12 +798,12 @@
     function updatePassagePreview(passage) {
       if (passage.mode === 'words' && Array.isArray(passage.words)) {
         const totalStrokes = HangulUtil.getTotalStrokes(passage.words.join(''));
-        previewPassageInfo.innerText = `🔤 낱말 세트: ${passage.title} (총 ${passage.words.length}개 낱말 / 약 ${totalStrokes}타)`;
-        if (previewModeHint) previewModeHint.innerText = '학생들이 낱말을 하나씩 입력하며 대결합니다 (Space/Enter)';
-        previewPassageContent.innerHTML = `<div class="flex flex-wrap gap-1.5">${passage.words.map(w => `<span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-amber-500/30 text-amber-200 text-xs font-bold">${escapeHtml(w)}</span>`).join('')}</div>`;
+        previewPassageInfo.innerText = `낱말 세트: ${passage.title} (총 ${passage.words.length}개 낱말 / 약 ${totalStrokes}타)`;
+        if (previewModeHint) previewModeHint.innerText = '학생들이 낱말을 하나씩 입력합니다 (Space/Enter)';
+        previewPassageContent.innerHTML = `<div class="flex flex-wrap gap-2">${passage.words.map(w => `<span class="px-3 py-1 rounded-lg bg-neutral-100 border border-neutral-300 text-neutral-900 text-base font-bold">${escapeHtml(w)}</span>`).join('')}</div>`;
       } else {
         const strokes = HangulUtil.getTotalStrokes(passage.content);
-        previewPassageInfo.innerText = `📖 지문 정보: ${passage.title} (글자수 ${passage.content.length}자 / 총 ${strokes}타)`;
+        previewPassageInfo.innerText = `지문: ${passage.title} (${passage.content.length}자 / 총 ${strokes}타)`;
         if (previewModeHint) previewModeHint.innerText = '학생들에게 이 긴 글이 출제됩니다';
         previewPassageContent.innerText = passage.content;
       }
@@ -1016,13 +813,13 @@
     function openCustomModal() {
       customPassageTitle.value = currentPassage.title || '';
       if (currentMode === 'words') {
-        if (customModalTitle) customModalTitle.innerHTML = '<span>✏️</span> 낱말 목록 직접 입력하기';
+        if (customModalTitle) customModalTitle.innerText = '낱말 목록 직접 입력하기';
         if (customContentLabel) customContentLabel.innerText = '낱말 목록 (쉼표, 띄어쓰기 또는 줄바꿈으로 구분)';
         if (customRecommendHint) customRecommendHint.innerText = '권장: 15개 ~ 30개 낱말';
         customPassageContent.placeholder = '예: 사과, 바나나, 포도, 딸기, 수박, 참외, 복숭아...';
         customPassageContent.value = Array.isArray(currentPassage.words) ? currentPassage.words.join(', ') : '';
       } else {
-        if (customModalTitle) customModalTitle.innerHTML = '<span>✏️</span> 검정 지문 직접 입력하기';
+        if (customModalTitle) customModalTitle.innerText = '검정 지문 직접 입력하기';
         if (customContentLabel) customContentLabel.innerText = '지문 내용 (한 단락 이상 또는 긴 문장)';
         if (customRecommendHint) customRecommendHint.innerText = '초등학생 권장: 100자 ~ 250자';
         customPassageContent.placeholder = '학생들이 입력할 긴 글 문장을 여기에 입력하거나 붙여넣으세요...';
@@ -1039,7 +836,6 @@
     btnCustomPassage.addEventListener('click', openCustomModal);
     btnCloseModal.addEventListener('click', closeCustomModal);
     btnCancelCustom.addEventListener('click', closeCustomModal);
-
     customPassageContent.addEventListener('input', updateCustomCharCount);
 
     function parseCustomWords(raw) {
@@ -1102,35 +898,11 @@
       closeCustomModal();
     });
 
-    // 소켓 이벤트 등록 (소켓이 유효할 때)
-    if (socket) {
-      socket.on('room:student_list', (studentList) => {
-        syncStudentList(studentList);
-      });
-
-      socket.on('room:test_started', ({ startTime }) => {
-        onTestStarted(startTime);
-      });
-
-      socket.on('room:student_progress', (data) => {
-        onStudentProgress(data);
-      });
-
-      socket.on('room:student_completed', (student) => {
-        onStudentCompleted(student);
-      });
-
-      socket.on('room:test_finished', ({ rankings }) => {
-        onTestFinished(rankings);
-      });
-    }
-
     function onTestStarted(startTime) {
       isTestLive = true;
       hasShownFinalResults = false;
       testStartTime = startTime || Date.now();
 
-      // 모든 학생 진행 수치 초기화
       studentsMap.forEach(s => {
         s.progress = 0;
         s.cpm = 0;
@@ -1158,8 +930,6 @@
 
       if (liveTimerInterval) clearInterval(liveTimerInterval);
       liveTimerInterval = setInterval(updateLiveTimer, 500);
-
-      startMockSimulation();
     }
 
     function onStudentProgress(data) {
@@ -1183,7 +953,7 @@
       if (acc) acc.innerText = s.accuracy;
       if (badge && !s.isCompleted) {
         badge.innerText = `${s.progress}% 진행 중`;
-        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold';
+        badge.className = 'text-xs px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-bold';
       }
 
       updateLiveSummary();
@@ -1211,23 +981,23 @@
       if (target.isCompleted) {
         if (bar) {
           bar.style.width = '100%';
-          bar.className = 'racing-track bg-gradient-to-r from-emerald-500 to-teal-400 h-3 rounded-full';
+          bar.className = 'racing-track bg-emerald-600 h-4 rounded-full';
         }
         if (badge) {
-          badge.innerText = target.rank ? `완주! (${target.rank}번째)` : '완주!';
-          badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
+          badge.innerText = target.rank ? `완주 (${target.rank}번째)` : '완주';
+          badge.className = 'text-xs px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold';
         }
         if (track) {
-          track.classList.add('border-emerald-500/60');
+          track.classList.add('border-emerald-400', 'bg-emerald-50/30');
         }
       } else {
         if (bar) {
           bar.style.width = `${target.progress || 0}%`;
-          bar.className = 'racing-track bg-gradient-to-r from-amber-500 to-orange-400 h-3 rounded-full';
+          bar.className = 'racing-track bg-neutral-500 h-4 rounded-full';
         }
         if (badge) {
           badge.innerText = `제출 (${target.progress || 0}%)`;
-          badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold';
+          badge.className = 'text-xs px-2.5 py-1 rounded-md bg-neutral-100 text-neutral-700 border border-neutral-300 font-bold';
         }
       }
 
@@ -1237,14 +1007,12 @@
     function onTestFinished(rankings) {
       isTestLive = false;
       clearInterval(liveTimerInterval);
-      if (mockSimulationInterval) clearInterval(mockSimulationInterval);
 
       if (Array.isArray(rankings)) {
         rankings.forEach(s => {
           if (!s || !s.name) return;
           const key = s.studentKey || makeStudentKey(s);
           const prev = studentsMap.get(key) || {};
-          // 기존 로컬에 더 높은 진행률/완주 기록이 있으면 보존
           const mergedStudent = {
             ...prev,
             ...s,
@@ -1256,39 +1024,25 @@
         });
       }
 
-      // 중복 없는 유일한 학생 배열을 공정한 단일 기준으로 완벽 정렬
       const merged = sortRankings(Array.from(studentsMap.values()));
       merged.forEach((s, idx) => {
         s.finalRank = idx + 1;
       });
       finalRankings = merged;
+      hasShownFinalResults = true;
 
       teacherViewWaiting.classList.add('hidden');
       teacherViewLive.classList.add('hidden');
       teacherViewResults.classList.remove('hidden');
 
       renderResults(finalRankings);
-
-      if (!hasShownFinalResults) {
-        hasShownFinalResults = true;
-        try {
-          confetti({
-            particleCount: 150,
-            spread: 90,
-            origin: { y: 0.5 }
-          });
-        } catch (e) {}
-      }
     }
 
-    // 대기실 학생 카드 UI 갱신 (번호 오름차순으로 깔끔하게 정렬)
+    // 대기실 학생 카드 UI 갱신 (가나다순, 크고 선명한 이름)
     function updateWaitingStudentsUI() {
-      const students = Array.from(studentsMap.values()).sort((a, b) => {
-        const aSeat = parseInt(a.seatNumber, 10);
-        const bSeat = parseInt(b.seatNumber, 10);
-        if (!isNaN(aSeat) && !isNaN(bSeat) && aSeat !== bSeat) return aSeat - bSeat;
-        return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
-      });
+      const students = Array.from(studentsMap.values()).sort((a, b) =>
+        String(a.name || '').localeCompare(String(b.name || ''), 'ko')
+      );
       const count = students.length;
 
       headerStudentCount.innerText = count;
@@ -1306,26 +1060,20 @@
       students.forEach(s => {
         const key = s.studentKey || makeStudentKey(s);
         const card = document.createElement('div');
-        card.className = 'bg-slate-800 border border-slate-700/80 hover:border-indigo-500/80 p-3 rounded-2xl flex items-center justify-between group shadow-sm transition pop-in';
+        card.className = 'bg-white border-2 border-neutral-200 hover:border-neutral-400 px-5 py-4 rounded-xl flex items-center justify-between group transition';
 
-        const left = document.createElement('div');
-        left.className = 'flex items-center gap-2.5 overflow-hidden';
-        left.innerHTML = `
-          <span class="text-2xl">${s.avatar}</span>
-          <div class="truncate">
-            <div class="text-xs text-indigo-400 font-bold">${escapeHtml(s.seatNumber)}번</div>
-            <div class="text-sm font-bold text-slate-100 truncate">${escapeHtml(s.name)}</div>
-          </div>
-        `;
+        const nameEl = document.createElement('div');
+        nameEl.className = 'text-xl sm:text-2xl font-extrabold text-neutral-950 truncate';
+        nameEl.innerText = s.name;
 
         const kickBtn = document.createElement('button');
         kickBtn.type = 'button';
-        kickBtn.className = 'opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 transition text-xs p-1 cursor-pointer';
+        kickBtn.className = 'opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-red-600 transition text-base font-bold px-1.5 cursor-pointer';
         kickBtn.title = '학생 내보내기';
-        kickBtn.innerText = '✕';
+        kickBtn.innerText = '×';
         kickBtn.addEventListener('click', () => kickStudent(key, s.socketId));
 
-        card.appendChild(left);
+        card.appendChild(nameEl);
         card.appendChild(kickBtn);
         waitingStudentsGrid.appendChild(card);
       });
@@ -1339,7 +1087,6 @@
       }
     }
 
-    // 2. 시험 시작 (카운트다운 요청)
     btnStartTest.addEventListener('click', () => {
       if (studentsMap.size === 0) {
         if (!confirm('아직 접속한 학생이 없습니다. 그래도 시험을 시작하시겠습니까?')) {
@@ -1358,17 +1105,14 @@
       btnStartTest.innerText = '카운트다운 진행 중...';
     });
 
-    // 레이싱 트랙 생성
     function buildRacingTracks() {
       racingTracksContainer.innerHTML = '';
-      const students = Array.from(studentsMap.values()).sort((a, b) => {
-        const aSeat = parseInt(a.seatNumber, 10) || 999;
-        const bSeat = parseInt(b.seatNumber, 10) || 999;
-        return aSeat - bSeat;
-      });
+      const students = Array.from(studentsMap.values()).sort((a, b) =>
+        String(a.name || '').localeCompare(String(b.name || ''), 'ko')
+      );
 
       if (students.length === 0) {
-        racingTracksContainer.innerHTML = '<div class="text-center py-8 text-slate-500 text-sm">참가 학생이 없습니다.</div>';
+        racingTracksContainer.innerHTML = '<div class="text-center py-8 text-neutral-500 text-base font-medium">참가 학생이 없습니다.</div>';
         return;
       }
 
@@ -1377,30 +1121,27 @@
         const domId = safeDomId(key);
         const track = document.createElement('div');
         track.id = `track-${domId}`;
-        track.className = 'bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 space-y-2 transition-all';
+        track.className = 'bg-white border-2 border-neutral-200 rounded-xl p-4 space-y-2.5 transition-all';
         track.innerHTML = `
-          <div class="flex items-center justify-between text-xs">
-            <div class="flex items-center gap-2">
-              <span class="text-lg">${s.avatar}</span>
-              <span class="font-bold text-slate-200">${escapeHtml(s.seatNumber)}번 ${escapeHtml(s.name)}</span>
-              <span id="badge-status-${domId}" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-semibold">입력 대기</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <span class="text-xl font-extrabold text-neutral-950">${escapeHtml(s.name)}</span>
+              <span id="badge-status-${domId}" class="text-xs px-2.5 py-1 rounded-md bg-neutral-100 text-neutral-600 border border-neutral-200 font-bold">입력 대기</span>
             </div>
-            <div class="flex items-center gap-3 font-mono font-bold">
-              <span class="text-emerald-400"><span id="cpm-${domId}">0</span> 타/분</span>
-              <span class="text-rose-400">오타 <span id="typo-${domId}">0</span></span>
-              <span class="text-amber-400"><span id="acc-${domId}">100</span>%</span>
+            <div class="flex items-center gap-4 text-base sm:text-lg font-mono font-extrabold">
+              <span class="text-blue-700"><span id="cpm-${domId}">0</span> 타/분</span>
+              <span class="text-red-600">오타 <span id="typo-${domId}">0</span></span>
+              <span class="text-emerald-700"><span id="acc-${domId}">100</span>%</span>
             </div>
           </div>
-          <!-- 진행 바 -->
-          <div class="relative w-full bg-slate-800 rounded-full h-3 overflow-hidden">
-            <div id="bar-${domId}" class="racing-track bg-gradient-to-r from-indigo-500 to-cyan-400 h-3 rounded-full" style="width: 0%"></div>
+          <div class="relative w-full bg-neutral-100 border border-neutral-200 rounded-full h-4 overflow-hidden">
+            <div id="bar-${domId}" class="racing-track bg-blue-600 h-4 rounded-full" style="width: 0%"></div>
           </div>
         `;
         racingTracksContainer.appendChild(track);
       });
     }
 
-    // 실시간 요약 통계 계산
     function updateLiveSummary() {
       const students = Array.from(studentsMap.values());
       const completed = students.filter(s => s.isCompleted).length;
@@ -1416,7 +1157,6 @@
       }
     }
 
-    // 라이브 타이머
     function updateLiveTimer() {
       if (!testStartTime) return;
       const elapsedSeconds = Math.floor((Date.now() - testStartTime) / 1000);
@@ -1425,13 +1165,9 @@
       liveTimer.innerText = `${mins}:${secs}`;
     }
 
-    // 시험 강제 종료 버튼 (중복 정렬/중복 실행 방지)
     btnFinishTest.addEventListener('click', () => {
       if (confirm('시험을 종료하고 전체 결과를 발표하시겠습니까?')) {
-        if (socket) {
-          socket.emit('teacher:finish_test');
-        }
-        // 소켓 이벤트로 아직 결과 화면이 열리지 않았다면(예: 가상 학생 전용 모드) 1회만 결과 표시
+        if (socket) socket.emit('teacher:finish_test');
         setTimeout(() => {
           if (!hasShownFinalResults) {
             onTestFinished(Array.from(studentsMap.values()));
@@ -1440,64 +1176,49 @@
       }
     });
 
-    // 최종 결과 렌더링 (포디움 초기화 + 정확한 1, 2, 3위 + 성적표 테이블)
     function renderResults(rankings) {
-      // 1) 포디움 1~3위 슬롯 깔끔하게 초기화 후 채우기 (이전 시험 잔류 데이터 방지!)
       const slots = [
-        { idx: 0, el: 'podium-1', defaultAvatar: '—', defaultName: '참가자 없음' },
-        { idx: 1, el: 'podium-2', defaultAvatar: '—', defaultName: '참가자 없음' },
-        { idx: 2, el: 'podium-3', defaultAvatar: '—', defaultName: '참가자 없음' }
+        { idx: 0, el: 'podium-1' },
+        { idx: 1, el: 'podium-2' },
+        { idx: 2, el: 'podium-3' }
       ];
 
       slots.forEach(slot => {
         const student = rankings[slot.idx];
         const box = document.getElementById(slot.el);
-        const av = document.getElementById(`${slot.el}-avatar`);
         const nm = document.getElementById(`${slot.el}-name`);
         const cp = document.getElementById(`${slot.el}-cpm`);
 
         if (student) {
           if (box) box.style.opacity = '1';
-          if (av) av.innerText = student.avatar || '🙂';
-          if (nm) nm.innerText = `${student.seatNumber}번 ${student.name}`;
+          if (nm) nm.innerText = student.name;
           if (cp) {
-            const statusText = student.isCompleted ? `${student.accuracy || 0}%` : `진행 ${student.progress || 0}%`;
-            cp.innerText = `${student.cpm || 0}타/분 (${statusText})`;
+            const statusText = student.isCompleted ? `정확도 ${student.accuracy || 0}%` : `진행률 ${student.progress || 0}%`;
+            cp.innerText = `${student.cpm || 0}타/분 · ${statusText}`;
           }
         } else {
-          if (box) box.style.opacity = '0.35';
-          if (av) av.innerText = slot.defaultAvatar;
-          if (nm) nm.innerText = slot.defaultName;
+          if (box) box.style.opacity = '0.4';
+          if (nm) nm.innerText = '참가자 없음';
           if (cp) cp.innerText = '-';
         }
       });
 
-      // 2) 전체 성적표 테이블 채우기 (포디움과 100% 동일한 순서)
       resultsTableBody.innerHTML = '';
       rankings.forEach(s => {
         const row = document.createElement('tr');
-        row.className = s.finalRank <= 3 ? 'bg-indigo-950/40 hover:bg-slate-700/40' : 'hover:bg-slate-700/30';
-
-        let rankBadge = `${s.finalRank}위`;
-        if (s.finalRank === 1) rankBadge = '🥇 1위';
-        else if (s.finalRank === 2) rankBadge = '🥈 2위';
-        else if (s.finalRank === 3) rankBadge = '🥉 3위';
+        row.className = s.finalRank <= 3 ? 'bg-amber-50/40 hover:bg-neutral-50' : 'hover:bg-neutral-50';
 
         row.innerHTML = `
-          <td class="py-3 px-4 text-center font-bold text-amber-300">${rankBadge}</td>
-          <td class="py-3 px-4 text-center text-slate-400 font-semibold">${escapeHtml(s.seatNumber)}번</td>
-          <td class="py-3 px-4 font-bold text-white flex items-center gap-2">
-            <span>${s.avatar}</span>
-            <span>${escapeHtml(s.name)}</span>
-          </td>
-          <td class="py-3 px-4 text-center font-mono font-bold text-emerald-400">${s.cpm || 0} 타/분</td>
-          <td class="py-3 px-4 text-center font-mono text-cyan-300 font-bold">${s.accuracy !== undefined ? s.accuracy : 0}%</td>
-          <td class="py-3 px-4 text-center font-mono text-rose-400 font-semibold">${s.typoCount || 0}개</td>
-          <td class="py-3 px-4 text-center font-mono text-slate-300">${s.elapsedSeconds || 0}초</td>
-          <td class="py-3 px-4 text-center">
+          <td class="py-4 px-4 text-center font-black text-neutral-950">${s.finalRank}위</td>
+          <td class="py-4 px-5 text-lg sm:text-xl font-extrabold text-neutral-950">${escapeHtml(s.name)}</td>
+          <td class="py-4 px-4 text-center font-mono font-extrabold text-blue-700">${s.cpm || 0} 타/분</td>
+          <td class="py-4 px-4 text-center font-mono font-bold text-emerald-700">${s.accuracy !== undefined ? s.accuracy : 0}%</td>
+          <td class="py-4 px-4 text-center font-mono font-bold text-red-600">${s.typoCount || 0}개</td>
+          <td class="py-4 px-4 text-center font-mono text-neutral-700">${s.elapsedSeconds || 0}초</td>
+          <td class="py-4 px-4 text-center">
             ${s.isCompleted
-              ? '<span class="px-2 py-0.5 text-xs bg-emerald-500/20 text-emerald-300 rounded-full font-bold">완주</span>'
-              : `<span class="px-2 py-0.5 text-xs bg-slate-700 text-slate-300 rounded-full">미완주 (${s.progress || 0}%)</span>`}
+              ? '<span class="px-3 py-1 text-sm bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-md font-bold">완주</span>'
+              : `<span class="px-3 py-1 text-sm bg-neutral-100 text-neutral-600 border border-neutral-200 rounded-md font-bold">미완주 (${s.progress || 0}%)</span>`}
           </td>
         `;
         resultsTableBody.appendChild(row);
@@ -1516,13 +1237,12 @@
       const title = currentPassage ? currentPassage.title.replace(/[\\/:*?"<>|]/g, '_') : '타자검정';
       const filename = `한글타자검정_${modeName}_${title}_${today}.csv`;
 
-      // CSV 헤더 및 데이터 생성
-      let csvContent = '\uFEFF'; // Excel 한글 깨짐 방지용 UTF-8 BOM
-      csvContent += '순위,번호,이름,타자속도(CPM),정확도(%),오타수,진행률(%),소요시간(초),완주여부,검정모드,지문제목\n';
+      let csvContent = '\uFEFF';
+      csvContent += '순위,이름,타자속도(CPM),정확도(%),오타수,진행률(%),소요시간(초),완주여부,검정모드,지문제목\n';
 
       finalRankings.forEach(s => {
         const completedText = s.isCompleted ? '완주' : '미완주';
-        csvContent += `"${s.finalRank}","${s.seatNumber}","${s.name}","${s.cpm || 0}","${s.accuracy || 0}","${s.typoCount || 0}","${s.progress || 0}","${s.elapsedSeconds || 0}","${completedText}","${modeName}","${title}"\n`;
+        csvContent += `"${s.finalRank}","${s.name}","${s.cpm || 0}","${s.accuracy || 0}","${s.typoCount || 0}","${s.progress || 0}","${s.elapsedSeconds || 0}","${completedText}","${modeName}","${title}"\n`;
       });
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1535,13 +1255,11 @@
       document.body.removeChild(link);
     });
 
-    // 다음 시험 준비 / 재도전
     btnResetContest.addEventListener('click', () => {
       if (confirm('현재 결과를 닫고 대기실로 돌아가 새 시험을 준비하시겠습니까? (접속한 학생들은 유지됩니다)')) {
         isTestLive = false;
         hasShownFinalResults = false;
         clearInterval(liveTimerInterval);
-        if (mockSimulationInterval) clearInterval(mockSimulationInterval);
 
         studentsMap.forEach(s => {
           s.progress = 0;
@@ -1561,7 +1279,7 @@
         teacherViewLive.classList.add('hidden');
         teacherViewWaiting.classList.remove('hidden');
         btnStartTest.disabled = false;
-        btnStartTest.innerHTML = '<span>🚀</span><span>시험 시작하기!</span>';
+        btnStartTest.innerText = '시험 시작하기';
         updateWaitingStudentsUI();
       }
     });
@@ -1576,106 +1294,6 @@
         .replace(/'/g, '&#039;');
     }
 
-    // 가상 학생 10명 자동 참가 시뮬레이션
-    const btnAddMockStudents = document.getElementById('btn-add-mock-students');
-    const MOCK_NAMES = ['김민준', '이서연', '박도윤', '최서아', '정도현', '강지우', '조예준', '윤서하', '장시우', '임유나'];
-    const MOCK_AVATARS = ['🦁', '🦊', '🐰', '🐼', '🐯', '🐻', '🐨', '🐵', '🦄', '🐬'];
-
-    btnAddMockStudents.addEventListener('click', () => {
-      MOCK_NAMES.forEach((name, idx) => {
-        const seatNumber = String(idx + 1);
-        const studentKey = makeStudentKey({ seatNumber, name });
-        const socketId = 'mock_student_' + (idx + 1);
-        if (!studentsMap.has(studentKey)) {
-          const student = {
-            socketId,
-            studentKey,
-            name,
-            seatNumber,
-            avatar: MOCK_AVATARS[idx],
-            progress: 0,
-            cpm: 0,
-            accuracy: 100,
-            typoCount: 0,
-            validStrokes: 0,
-            isCompleted: false,
-            hasSubmitted: false,
-            elapsedSeconds: 0,
-            targetCpm: Math.floor(180 + Math.random() * 220), // 180~400타
-            isMock: true
-          };
-          studentsMap.set(studentKey, student);
-        }
-      });
-      updateWaitingStudentsUI();
-      alert('가상 학생 10명이 대기실에 참가했습니다! [시험 시작하기!] 버튼을 눌러보세요.');
-    });
-
-    // 가상 학생 실시간 타이핑 시뮬레이션
-    function startMockSimulation() {
-      if (mockSimulationInterval) clearInterval(mockSimulationInterval);
-      const hasMocks = Array.from(studentsMap.values()).some(s => s.isMock);
-      if (!hasMocks) return;
-
-      mockSimulationInterval = setInterval(() => {
-        studentsMap.forEach((s, key) => {
-          if (s.isMock && !s.isCompleted) {
-            const step = Math.floor(Math.random() * 4) + 2;
-            s.progress = Math.min(100, (s.progress || 0) + step);
-            s.cpm = Math.floor(s.targetCpm - 15 + Math.random() * 30);
-            s.accuracy = Math.max(90, 100 - Math.floor(Math.random() * 6));
-            s.typoCount = Math.floor(Math.random() * 3);
-            s.elapsedSeconds = Math.max(1, Math.floor((Date.now() - testStartTime) / 1000));
-
-            const domId = safeDomId(key);
-            const bar = document.getElementById(`bar-${domId}`);
-            const cpm = document.getElementById(`cpm-${domId}`);
-            const typo = document.getElementById(`typo-${domId}`);
-            const acc = document.getElementById(`acc-${domId}`);
-            const badge = document.getElementById(`badge-status-${domId}`);
-
-            if (bar) bar.style.width = `${s.progress}%`;
-            if (cpm) cpm.innerText = s.cpm;
-            if (typo) typo.innerText = s.typoCount;
-            if (acc) acc.innerText = s.accuracy;
-            if (badge) {
-              badge.innerText = `${s.progress}% 진행 중`;
-              badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold';
-            }
-
-            if (s.progress >= 100) {
-              s.isCompleted = true;
-              s.hasSubmitted = true;
-              const completedCount = Array.from(studentsMap.values()).filter(st => st.isCompleted).length;
-              s.rank = completedCount;
-              if (bar) {
-                bar.style.width = '100%';
-                bar.className = 'racing-track bg-gradient-to-r from-emerald-500 to-teal-400 h-3 rounded-full';
-              }
-              if (badge) {
-                badge.innerText = `완주! (${s.rank}번째)`;
-                badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
-              }
-            }
-          }
-        });
-
-        updateLiveSummary();
-
-        const allStudents = Array.from(studentsMap.values());
-        if (allStudents.length > 0 && allStudents.every(s => s.isCompleted)) {
-          clearInterval(mockSimulationInterval);
-          setTimeout(() => {
-            if (!hasShownFinalResults && !teacherViewLive.classList.contains('hidden')) {
-              if (socket) socket.emit('teacher:finish_test');
-              onTestFinished(Array.from(studentsMap.values()));
-            }
-          }, 1200);
-        }
-      }, 700);
-    }
-
-    // 페이지 로드 시 초기화 실행
     initializeRoom();
   </script>
 </body>

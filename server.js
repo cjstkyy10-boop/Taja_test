@@ -455,21 +455,27 @@ io.on('connection', (socket) => {
   });
 });
 
+function calculateTypingScore(student) {
+  const cpm = Math.max(0, Number(student?.cpm) || 0);
+  const accuracy = Math.min(100, Math.max(0, Number(student?.accuracy ?? 0)));
+  const progress = Math.min(100, Math.max(0, student?.isCompleted ? 100 : (Number(student?.progress) || 0)));
+  return Math.round(cpm * (accuracy / 100) * (progress / 100));
+}
+
 // 시험 종료 및 최종 종합 성적표 산출
 function finishRoomTest(room) {
   room.status = 'finished';
   room.endTime = Date.now();
 
-  // 최종 성적 정렬 (완주 여부 > 진행률 > 타수 > 정확도 > 오타수 > 소요시간 > 번호):
+  // 최종 성적 정렬 (종합 점수[타수 × 정확도 × 진행률] > 정확도 > 타수 > 오타수 > 소요시간 > 이름):
   const rankedList = Array.from(room.students.values()).sort((a, b) => {
-    const aDone = a.isCompleted ? 1 : 0;
-    const bDone = b.isCompleted ? 1 : 0;
-    if (bDone !== aDone) return bDone - aDone;
-    if (!aDone && (b.progress || 0) !== (a.progress || 0)) {
-      return (b.progress || 0) - (a.progress || 0);
-    }
+    const aScore = calculateTypingScore(a);
+    const bScore = calculateTypingScore(b);
+    if (bScore !== aScore) return bScore - aScore;
+    const aAcc = Number(a.accuracy ?? 0);
+    const bAcc = Number(b.accuracy ?? 0);
+    if (bAcc !== aAcc) return bAcc - aAcc;
     if ((b.cpm || 0) !== (a.cpm || 0)) return (b.cpm || 0) - (a.cpm || 0);
-    if ((b.accuracy || 0) !== (a.accuracy || 0)) return (b.accuracy || 0) - (a.accuracy || 0);
     if ((a.typoCount || 0) !== (b.typoCount || 0)) return (a.typoCount || 0) - (b.typoCount || 0);
     const aTime = (typeof a.elapsedSeconds === 'number' && a.elapsedSeconds > 0) ? a.elapsedSeconds : 999999;
     const bTime = (typeof b.elapsedSeconds === 'number' && b.elapsedSeconds > 0) ? b.elapsedSeconds : 999999;
@@ -477,11 +483,13 @@ function finishRoomTest(room) {
     return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
   });
 
-  // 최종 등수 부여
+  // 최종 등수 및 종합 점수 부여
   rankedList.forEach((s, idx) => {
+    s.score = calculateTypingScore(s);
     s.finalRank = idx + 1;
     // 개별 학생에게도 전달할 수 있도록 원본 맵 갱신
     if (room.students.has(s.socketId)) {
+      room.students.get(s.socketId).score = s.score;
       room.students.get(s.socketId).finalRank = idx + 1;
     }
   });

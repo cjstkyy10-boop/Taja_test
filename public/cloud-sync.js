@@ -16,39 +16,45 @@
     return String(student.name ?? '').trim();
   }
 
-  // 공정하고 일관된 최종 순위 정렬 함수 (선생님 화면과 공용)
+  // 속도(타수) + 정확도 + 진행률을 함께 반영한 종합 점수 계산
+  function calculateTypingScore(student) {
+    const cpm = Math.max(0, Number(student?.cpm) || 0);
+    const accuracy = Math.min(100, Math.max(0, Number(student?.accuracy ?? 0)));
+    const progress = Math.min(100, Math.max(0, student?.isCompleted ? 100 : (Number(student?.progress) || 0)));
+    return Math.round(cpm * (accuracy / 100) * (progress / 100));
+  }
+
+  // 공정하고 일관된 최종 순위 정렬 함수 (속도 + 정확도 + 진행률 종합 반영)
   function sortTypingRankings(students) {
     return [...(students || [])].sort((a, b) => {
-      // 1순위: 완주 여부 (완주자가 미완주자보다 상위)
-      const aDone = a.isCompleted ? 1 : 0;
-      const bDone = b.isCompleted ? 1 : 0;
-      if (bDone !== aDone) return bDone - aDone;
+      // 1순위: 종합 점수 (타수 × 정확도 × 진행률) 높은 순 — 오타 막치기 완주 원천 차단!
+      const aScore = calculateTypingScore(a);
+      const bScore = calculateTypingScore(b);
+      if (bScore !== aScore) return bScore - aScore;
 
-      // 2순위: 미완주자끼리는 진행률(%) 높은 순
-      if (!aDone && (b.progress || 0) !== (a.progress || 0)) {
-        return (b.progress || 0) - (a.progress || 0);
-      }
+      // 2순위: 정확도(%) 높은 순
+      const aAcc = Number(a.accuracy ?? 0);
+      const bAcc = Number(b.accuracy ?? 0);
+      if (bAcc !== aAcc) return bAcc - aAcc;
 
       // 3순위: 타자 속도(CPM) 높은 순
       if ((b.cpm || 0) !== (a.cpm || 0)) return (b.cpm || 0) - (a.cpm || 0);
 
-      // 4순위: 정확도(%) 높은 순
-      if ((b.accuracy || 0) !== (a.accuracy || 0)) return (b.accuracy || 0) - (a.accuracy || 0);
-
-      // 5순위: 오타 수 적은 순
+      // 4순위: 오타 수 적은 순
       if ((a.typoCount || 0) !== (b.typoCount || 0)) return (a.typoCount || 0) - (b.typoCount || 0);
 
-      // 6순위: 소요 시간 짧은 순 (완주 동점 시 빠른 완주자 우선)
+      // 5순위: 소요 시간 짧은 순
       const aTime = (typeof a.elapsedSeconds === 'number' && a.elapsedSeconds > 0) ? a.elapsedSeconds : 999999;
       const bTime = (typeof b.elapsedSeconds === 'number' && b.elapsedSeconds > 0) ? b.elapsedSeconds : 999999;
       if (aTime !== bTime) return aTime - bTime;
 
-      // 7순위: 이름 가나다순 (완전 동점 시에도 순서 흔들림 방지)
+      // 6순위: 이름 가나다순
       return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
     });
   }
 
   window.getStudentKey = getStudentKey;
+  window.calculateTypingScore = calculateTypingScore;
   window.sortTypingRankings = sortTypingRankings;
 
   // 탭별 고정 clientId 유지 (새로고침 시 유령 중복 ID 생성 방지)
@@ -444,6 +450,7 @@
 
       const rankedList = sortTypingRankings(Array.from(roomState.students.values()));
       rankedList.forEach((s, idx) => {
+        s.score = calculateTypingScore(s);
         s.finalRank = idx + 1;
       });
 

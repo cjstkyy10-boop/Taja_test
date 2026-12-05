@@ -57,6 +57,14 @@
       0%, 100% { opacity: 1; }
       50% { opacity: 0.6; }
     }
+    @keyframes wordShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .word-shake {
+      animation: wordShake 0.25s ease-in-out;
+    }
     /* 스크롤바 커스텀 */
     ::-webkit-scrollbar {
       width: 8px;
@@ -164,7 +172,7 @@
       </form>
 
       <div class="mt-6 pt-4 border-t border-slate-100 text-center">
-        <a href="/teacher" class="text-xs font-semibold text-slate-400 hover:text-indigo-600 transition">선생님이신가요? 관리자 화면 열기 &rarr;</a>
+        <button type="button" onclick="openTeacherAuthModal()" class="text-xs font-semibold text-slate-400 hover:text-indigo-600 transition cursor-pointer">🔒 선생님이신가요? 관리자 화면 열기 &rarr;</button>
       </div>
     </div>
 
@@ -235,40 +243,86 @@
         </div>
       </div>
 
-      <!-- 지문 보기 영역 (원문) -->
+      <!-- 지문 / 낱말 보기 영역 -->
       <div class="bg-white rounded-3xl shadow-lg border border-slate-200 p-6 sm:p-8 space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
           <div class="flex items-center gap-2">
-            <span class="text-xl">📖</span>
+            <span id="test-mode-icon" class="text-xl">📖</span>
             <h3 id="test-passage-title" class="font-bold text-slate-800 text-lg">지문 제목</h3>
           </div>
-          <span class="text-xs bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1 rounded-full">긴 글 검정</span>
+          <span id="test-mode-badge" class="text-xs bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1 rounded-full">긴 글 검정</span>
         </div>
 
-        <!-- 글자 렌더링 컨테이너 -->
-        <div
-          id="passage-display"
-          class="text-xl sm:text-2xl leading-relaxed sm:leading-loose tracking-wide font-medium bg-slate-50 p-5 sm:p-6 rounded-2xl border border-slate-200 min-h-[160px] max-h-[300px] overflow-y-auto break-keep"
-        >
-          <!-- 글자들이 동적으로 span으로 들어감 -->
-        </div>
-
-        <!-- 타이핑 입력 필드 -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
-            <span>아래 입력창에 위 문장을 정확하게 입력하세요 (오타 발생 시 백스페이스로 수정 가능)</span>
-            <span class="text-indigo-600 font-bold">자동 줄바꿈 지원</span>
+        <!-- [A] 긴 글 검정 모드 영역 -->
+        <div id="passage-mode-container" class="space-y-4">
+          <!-- 글자 렌더링 컨테이너 -->
+          <div
+            id="passage-display"
+            class="text-xl sm:text-2xl leading-relaxed sm:leading-loose tracking-wide font-medium bg-slate-50 p-5 sm:p-6 rounded-2xl border border-slate-200 min-h-[160px] max-h-[300px] overflow-y-auto break-keep"
+          >
+            <!-- 글자들이 동적으로 span으로 들어감 -->
           </div>
-          <textarea
-            id="typing-input"
-            rows="3"
-            placeholder="여기를 클릭하고 위 글을 입력하세요..."
-            class="w-full text-xl sm:text-2xl font-medium p-4 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition bg-white shadow-inner resize-none leading-relaxed"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="off"
-            spellcheck="false"
-          ></textarea>
+
+          <!-- 타이핑 입력 필드 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+              <span>아래 입력창에 위 문장을 정확하게 입력하세요 (오타 발생 시 백스페이스로 수정 가능)</span>
+              <span class="text-indigo-600 font-bold">자동 줄바꿈 지원</span>
+            </div>
+            <textarea
+              id="typing-input"
+              rows="3"
+              placeholder="여기를 클릭하고 위 글을 입력하세요..."
+              class="w-full text-xl sm:text-2xl font-medium p-4 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition bg-white shadow-inner resize-none leading-relaxed"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- [B] 낱말 검정 모드 영역 -->
+        <div id="word-mode-container" class="hidden space-y-5">
+          <!-- 완료한 낱말 히스토리 칩 -->
+          <div id="word-history-strip" class="flex flex-wrap items-center gap-1.5 min-h-[30px] text-xs">
+            <span class="text-slate-400">제시된 낱말을 정확히 입력하고 스페이스바 또는 엔터를 누르세요!</span>
+          </div>
+
+          <!-- 현재 낱말 + 다음 낱말 카드 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
+            <div id="word-current-card" class="sm:col-span-2 bg-gradient-to-br from-indigo-50 to-sky-50 border-2 border-indigo-200 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center shadow-inner transition-all">
+              <div class="text-xs font-bold text-indigo-500 mb-2 tracking-wider">
+                현재 낱말 (<span id="word-index-label">1 / 20</span>)
+              </div>
+              <div id="word-current-display" class="text-4xl sm:text-5xl font-black tracking-widest text-slate-800 py-2">
+                나비
+              </div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-3xl p-5 flex flex-col items-center justify-center text-center">
+              <div class="text-xs font-bold text-slate-400 mb-1.5">다음 낱말</div>
+              <div id="word-next-preview" class="text-2xl font-bold text-slate-500">바다</div>
+              <div id="word-next2-preview" class="text-sm font-medium text-slate-400 mt-1">사과</div>
+            </div>
+          </div>
+
+          <!-- 낱말 단일 입력창 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+              <span>낱말을 입력한 뒤 <strong class="text-indigo-600">스페이스바(Space)</strong> 또는 <strong class="text-indigo-600">엔터(Enter)</strong>를 누르면 다음 낱말로 넘어갑니다.</span>
+            </div>
+            <input
+              type="text"
+              id="word-typing-input"
+              placeholder="여기에 위 낱말을 입력하고 Space / Enter..."
+              class="w-full text-center text-2xl sm:text-3xl font-bold py-4 px-5 rounded-2xl border-2 border-indigo-400 focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100 transition bg-white shadow-inner"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
         </div>
 
         <div class="flex justify-end">
@@ -354,15 +408,21 @@
       };
     }
 
+    // Vercel/Cloudflare 등 정적 호스팅에서는 로컬 Socket.IO 무한 재시도를 건너뛰고 클라우드 브릿지만 깔끔하게 사용
+    const isStaticCloudHost = (
+      window.location.protocol === 'file:' ||
+      /\.(vercel\.app|pages\.dev|workers\.dev|netlify\.app|github\.io)$/i.test(window.location.hostname)
+    );
+
     let socket = null;
     try {
-      if (typeof io !== 'undefined') {
+      if (typeof io !== 'undefined' && !isStaticCloudHost) {
         socket = io({
           transports: ['websocket', 'polling'],
           reconnection: true,
-          reconnectionAttempts: Infinity,
+          reconnectionAttempts: 5,
           reconnectionDelay: 1000,
-          timeout: 15000
+          timeout: 8000
         });
       }
     } catch (e) {
@@ -380,6 +440,21 @@
     let startTime = null;
     let lastProgressEmitTime = 0;
     let isTestRunning = false;
+    let latestFinalRankings = null;
+
+    // 낱말 모드 상태 관리
+    let wordList = [];
+    let currentWordIndex = 0;
+    let wordValidStrokes = 0;
+    let wordTypoCount = 0;
+    let wordTotalChars = 0;
+    let wordHistory = [];
+    let isWordComposing = false;
+    let pendingEnterSubmit = false;
+
+    function isWordMode(passage) {
+      return Boolean(passage && passage.mode === 'words' && Array.isArray(passage.words) && passage.words.length > 0);
+    }
 
     // DOM 요소들
     const screenJoin = document.getElementById('screen-join');
@@ -412,9 +487,22 @@
     const statAccuracy = document.getElementById('stat-accuracy');
     const statProgressText = document.getElementById('stat-progress-text');
     const statProgressBar = document.getElementById('stat-progress-bar');
+    const testModeIcon = document.getElementById('test-mode-icon');
+    const testModeBadge = document.getElementById('test-mode-badge');
     const testPassageTitle = document.getElementById('test-passage-title');
+    const passageModeContainer = document.getElementById('passage-mode-container');
     const passageDisplay = document.getElementById('passage-display');
     const typingInput = document.getElementById('typing-input');
+
+    const wordModeContainer = document.getElementById('word-mode-container');
+    const wordHistoryStrip = document.getElementById('word-history-strip');
+    const wordCurrentCard = document.getElementById('word-current-card');
+    const wordIndexLabel = document.getElementById('word-index-label');
+    const wordCurrentDisplay = document.getElementById('word-current-display');
+    const wordNextPreview = document.getElementById('word-next-preview');
+    const wordNext2Preview = document.getElementById('word-next2-preview');
+    const wordTypingInput = document.getElementById('word-typing-input');
+
     const btnManualSubmit = document.getElementById('btn-manual-submit');
 
     const resultAvatar = document.getElementById('result-avatar');
@@ -436,15 +524,6 @@
       socket.on('connect', () => {
         connectionStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>연결됨</span>';
         connectionStatus.className = 'flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full font-medium';
-
-        // 재연결 시 자동으로 방에 다시 참가하여 끊김 방지
-        if (currentRoom && myStudent) {
-          socket.emit('student:join', {
-            pin: currentRoom,
-            seatNumber: myStudent.seatNumber,
-            name: myStudent.name
-          });
-        }
       });
 
       socket.on('disconnect', () => {
@@ -454,9 +533,12 @@
 
       socket.on('room:passage_updated', (passage) => {
         currentPassage = passage;
-        waitingPassageTitle.innerText = passage.title;
+        const prefix = isWordMode(passage) ? '[낱말 검정] ' : '[긴 글 검정] ';
+        waitingPassageTitle.innerText = prefix + passage.title;
         testPassageTitle.innerText = passage.title;
-        setupPassageSpans(passage.content);
+        if (!isWordMode(passage) && passage.content) {
+          setupPassageSpans(passage.content);
+        }
       });
 
       socket.on('room:countdown_started', ({ countdownSec }) => {
@@ -480,6 +562,7 @@
         clearInterval(timerInterval);
         isTestRunning = false;
         typingInput.value = '';
+        if (wordTypingInput) wordTypingInput.value = '';
         currentPassage = passage;
         showWaitingScreen(passage);
       });
@@ -572,29 +655,288 @@
 
       waitingAvatar.innerText = myStudent.avatar;
       waitingName.innerText = `${myStudent.seatNumber}번 ${myStudent.name}`;
-      waitingPassageTitle.innerText = passage ? passage.title : '지문 준비 중...';
+      if (passage) {
+        const prefix = isWordMode(passage) ? '[낱말 검정] ' : '[긴 글 검정] ';
+        waitingPassageTitle.innerText = prefix + passage.title;
+      } else {
+        waitingPassageTitle.innerText = '지문 준비 중...';
+      }
     }
 
     // 시험 시작 로직
     function startTypingTest(serverStartTime) {
       isTestRunning = true;
+      latestFinalRankings = null;
       startTime = serverStartTime || Date.now();
+      lastProgressEmitTime = 0;
 
       screenJoin.classList.add('hidden');
       screenWaiting.classList.add('hidden');
       screenResult.classList.add('hidden');
       screenTest.classList.remove('hidden');
 
-      testPassageTitle.innerText = currentPassage.title;
-      setupPassageSpans(currentPassage.content);
+      // 대시보드 통계 초기화
+      statTimer.innerText = '00:00';
+      statCpm.innerHTML = `0 <span class="text-xs font-normal text-emerald-700">타/분</span>`;
+      statTypo.innerHTML = `0 <span class="text-xs font-normal text-rose-700">개</span>`;
+      statAccuracy.innerHTML = `100<span class="text-xs font-normal text-amber-700">%</span>`;
+      statProgressBar.style.width = '0%';
 
-      typingInput.value = '';
-      typingInput.disabled = false;
-      typingInput.focus();
+      testPassageTitle.innerText = currentPassage.title;
+
+      if (isWordMode(currentPassage)) {
+        // 🔤 낱말 검정 모드 시작
+        testModeIcon.innerText = '🔤';
+        testModeBadge.innerText = '낱말 검정';
+        testModeBadge.className = 'text-xs bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full';
+
+        passageModeContainer.classList.add('hidden');
+        wordModeContainer.classList.remove('hidden');
+
+        wordList = currentPassage.words.map(w => String(w).trim()).filter(Boolean);
+        currentWordIndex = 0;
+        wordValidStrokes = 0;
+        wordTypoCount = 0;
+        wordTotalChars = 0;
+        wordHistory = [];
+        isWordComposing = false;
+        pendingEnterSubmit = false;
+
+        statProgressText.innerText = `0% (0 / ${wordList.length} 낱말)`;
+        renderWordStage('');
+
+        wordTypingInput.value = '';
+        wordTypingInput.disabled = false;
+        setTimeout(() => wordTypingInput.focus(), 50);
+      } else {
+        // 📖 긴 글 검정 모드 시작
+        testModeIcon.innerText = '📖';
+        testModeBadge.innerText = '긴 글 검정';
+        testModeBadge.className = 'text-xs bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1 rounded-full';
+
+        wordModeContainer.classList.add('hidden');
+        passageModeContainer.classList.remove('hidden');
+
+        setupPassageSpans(currentPassage.content);
+        statProgressText.innerText = `0% (0 / ${currentPassage.content.length}자)`;
+
+        typingInput.value = '';
+        typingInput.disabled = false;
+        setTimeout(() => typingInput.focus(), 50);
+      }
 
       // 타이머 시작
       if (timerInterval) clearInterval(timerInterval);
       timerInterval = setInterval(updateStatsAndTimer, 200);
+    }
+
+    // ========================================================
+    // 🔤 낱말 검정 모드 전용 엔진
+    // ========================================================
+    function renderWordStage(currentTyped = '') {
+      const total = wordList.length;
+      const targetWord = wordList[currentWordIndex] || '';
+
+      wordIndexLabel.innerText = `${Math.min(currentWordIndex + 1, total)} / ${total}`;
+      wordNextPreview.innerText = wordList[currentWordIndex + 1] || '마지막 낱말! 🎉';
+      wordNext2Preview.innerText = wordList[currentWordIndex + 2] || '';
+
+      // 현재 낱말 글자별 실시간 색상 하이라이트
+      let html = '';
+      for (let i = 0; i < targetWord.length; i++) {
+        const ch = escapeHtml(targetWord[i]);
+        if (i < currentTyped.length) {
+          const ok = currentTyped[i] === targetWord[i];
+          html += `<span class="typing-char ${ok ? 'char-correct' : 'char-error'}">${ch}</span>`;
+        } else if (i === currentTyped.length) {
+          html += `<span class="typing-char char-current">${ch}</span>`;
+        } else {
+          html += `<span class="typing-char char-pending">${ch}</span>`;
+        }
+      }
+      wordCurrentDisplay.innerHTML = html || '완료!';
+
+      // 최근 완료한 낱말 히스토리 칩 (최대 8개)
+      if (wordHistory.length === 0) {
+        wordHistoryStrip.innerHTML = '<span class="text-slate-400">제시된 낱말을 정확히 입력하고 스페이스바 또는 엔터를 누르세요!</span>';
+      } else {
+        const recent = wordHistory.slice(-8);
+        wordHistoryStrip.innerHTML = recent.map(item => `
+          <span class="px-2.5 py-0.5 rounded-full font-bold ${item.isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+            ${item.isCorrect ? '✅' : '❌'} ${escapeHtml(item.word)}
+          </span>
+        `).join('');
+      }
+    }
+
+    function getCurrentWordMetrics(currentTyped = '') {
+      const targetWord = wordList[currentWordIndex] || '';
+      const trimmed = currentTyped.trim();
+      let liveValidStrokes = wordValidStrokes;
+      let liveTypoCount = wordTypoCount;
+      let liveTotalChars = wordTotalChars;
+
+      if (trimmed.length > 0 && targetWord) {
+        const partial = HangulUtil.compareText(targetWord, trimmed);
+        liveValidStrokes += partial.validStrokes;
+        liveTypoCount += partial.typoCount;
+        liveTotalChars += trimmed.length;
+      }
+
+      const elapsedSeconds = Math.max(0.5, (Date.now() - startTime) / 1000);
+      const cpm = HangulUtil.calculateCPM(liveValidStrokes, elapsedSeconds);
+      const accuracy = liveTotalChars > 0
+        ? Math.max(0, Math.round(((liveTotalChars - liveTypoCount) / liveTotalChars) * 100))
+        : 100;
+      const progress = wordList.length > 0
+        ? Math.min(100, Math.round((currentWordIndex / wordList.length) * 100))
+        : 0;
+
+      return {
+        progress,
+        cpm,
+        accuracy,
+        typoCount: liveTypoCount,
+        validStrokes: liveValidStrokes,
+        elapsedSeconds,
+        isCompleted: currentWordIndex >= wordList.length
+      };
+    }
+
+    function updateWordDashboardUI(metrics) {
+      statCpm.innerHTML = `${metrics.cpm} <span class="text-xs font-normal text-emerald-700">타/분</span>`;
+      statTypo.innerHTML = `${metrics.typoCount} <span class="text-xs font-normal text-rose-700">개</span>`;
+      statAccuracy.innerHTML = `${metrics.accuracy}<span class="text-xs font-normal text-amber-700">%</span>`;
+      statProgressText.innerText = `${metrics.progress}% (${currentWordIndex} / ${wordList.length} 낱말)`;
+      statProgressBar.style.width = `${metrics.progress}%`;
+    }
+
+    function submitCurrentWord(typedRaw) {
+      if (!isTestRunning || !isWordMode(currentPassage)) return;
+      const typed = String(typedRaw || '').trim();
+      if (!typed) {
+        wordTypingInput.value = '';
+        return;
+      }
+
+      const targetWord = wordList[currentWordIndex];
+      if (!targetWord) return;
+
+      const comp = HangulUtil.compareText(targetWord, typed);
+      const isExact = (typed === targetWord);
+
+      wordValidStrokes += comp.validStrokes;
+      // 빼먹은 글자도 오타로 반영
+      const missedChars = Math.max(0, targetWord.length - typed.length);
+      wordTypoCount += comp.typoCount + missedChars;
+      wordTotalChars += Math.max(targetWord.length, typed.length);
+
+      wordHistory.push({ word: targetWord, isCorrect: isExact });
+
+      // 시각적 피드백
+      if (!isExact && wordCurrentCard) {
+        wordCurrentCard.classList.remove('word-shake');
+        void wordCurrentCard.offsetWidth;
+        wordCurrentCard.classList.add('word-shake');
+      }
+
+      currentWordIndex++;
+      wordTypingInput.value = '';
+      pendingEnterSubmit = false;
+
+      const metrics = getCurrentWordMetrics('');
+      updateWordDashboardUI(metrics);
+
+      // 즉시 진행 상황 전송
+      lastProgressEmitTime = Date.now();
+      if (socket && !metrics.isCompleted) {
+        socket.emit('student:typing_progress', {
+          progress: metrics.progress,
+          cpm: metrics.cpm,
+          accuracy: metrics.accuracy,
+          typoCount: metrics.typoCount,
+          validStrokes: metrics.validStrokes,
+          elapsedSeconds: Math.round(metrics.elapsedSeconds)
+        });
+      }
+
+      if (metrics.isCompleted) {
+        finishAndSubmitTest(metrics, metrics.cpm, metrics.elapsedSeconds);
+      } else {
+        renderWordStage('');
+      }
+    }
+
+    if (wordTypingInput) {
+      wordTypingInput.addEventListener('compositionstart', () => {
+        isWordComposing = true;
+      });
+
+      wordTypingInput.addEventListener('compositionend', () => {
+        isWordComposing = false;
+        if (pendingEnterSubmit) {
+          pendingEnterSubmit = false;
+          const val = wordTypingInput.value.trim();
+          if (val.length > 0) {
+            submitCurrentWord(val);
+          }
+        }
+      });
+
+      wordTypingInput.addEventListener('keydown', (e) => {
+        if (!isTestRunning || !isWordMode(currentPassage)) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (e.isComposing || e.keyCode === 229 || isWordComposing) {
+            pendingEnterSubmit = true;
+            setTimeout(() => {
+              if (pendingEnterSubmit) {
+                pendingEnterSubmit = false;
+                const val = wordTypingInput.value.trim();
+                if (val.length > 0) submitCurrentWord(val);
+              }
+            }, 35);
+          } else {
+            const val = wordTypingInput.value.trim();
+            if (val.length > 0) submitCurrentWord(val);
+          }
+        }
+      });
+
+      wordTypingInput.addEventListener('input', () => {
+        if (!isTestRunning || !isWordMode(currentPassage)) return;
+        const val = wordTypingInput.value;
+
+        // 스페이스바 입력 감지 (한글 조합이 자동 확정되고 끝에 공백이 붙음)
+        if (val.endsWith(' ')) {
+          const trimmed = val.trim();
+          if (trimmed.length > 0) {
+            submitCurrentWord(trimmed);
+          } else {
+            wordTypingInput.value = '';
+          }
+          return;
+        }
+
+        renderWordStage(val);
+        const metrics = getCurrentWordMetrics(val);
+        updateWordDashboardUI(metrics);
+
+        const now = Date.now();
+        if (now - lastProgressEmitTime > 350) {
+          lastProgressEmitTime = now;
+          if (socket) {
+            socket.emit('student:typing_progress', {
+              progress: metrics.progress,
+              cpm: metrics.cpm,
+              accuracy: metrics.accuracy,
+              typoCount: metrics.typoCount,
+              validStrokes: metrics.validStrokes,
+              elapsedSeconds: Math.round(metrics.elapsedSeconds)
+            });
+          }
+        }
+      });
     }
 
     // 고성능 렌더링을 위한 캐싱 변수
@@ -724,14 +1066,34 @@
       statTimer.innerText = `${mins}:${secs}`;
     }
 
+    // 현재 진행 결과 스냅샷 계산 (긴 글 / 낱말 공용)
+    function collectCurrentMetrics() {
+      if (isWordMode(currentPassage)) {
+        const m = getCurrentWordMetrics(wordTypingInput ? wordTypingInput.value : '');
+        return {
+          comp: {
+            progress: m.progress,
+            accuracy: m.accuracy,
+            typoCount: m.typoCount,
+            validStrokes: m.validStrokes,
+            isCompleted: m.isCompleted
+          },
+          cpm: m.cpm,
+          elapsedSeconds: m.elapsedSeconds
+        };
+      }
+      const inputText = typingInput.value;
+      const comp = HangulUtil.compareText(currentPassage.content, inputText);
+      const elapsedSeconds = Math.max(1, (Date.now() - startTime) / 1000);
+      const cpm = HangulUtil.calculateCPM(comp.validStrokes, elapsedSeconds);
+      return { comp, cpm, elapsedSeconds };
+    }
+
     // 수동 제출 버튼
     btnManualSubmit.addEventListener('click', () => {
       if (!isTestRunning) return;
       if (confirm('현재 상태로 시험을 제출하시겠습니까?')) {
-        const inputText = typingInput.value;
-        const comp = HangulUtil.compareText(currentPassage.content, inputText);
-        const elapsedSeconds = Math.max(1, (Date.now() - startTime) / 1000);
-        const cpm = HangulUtil.calculateCPM(comp.validStrokes, elapsedSeconds);
+        const { comp, cpm, elapsedSeconds } = collectCurrentMetrics();
         finishAndSubmitTest(comp, cpm, elapsedSeconds);
       }
     });
@@ -742,24 +1104,28 @@
       isTestRunning = false;
       clearInterval(timerInterval);
       typingInput.disabled = true;
+      if (wordTypingInput) wordTypingInput.disabled = true;
 
       const finalElapsed = Math.round(elapsedSeconds);
+      const isCompleted = Boolean(comp.isCompleted);
 
       if (socket) {
         socket.emit('student:submit_test', {
-          progress: comp.progress,
+          progress: isCompleted ? 100 : Math.min(99, comp.progress || 0),
           cpm,
           accuracy: comp.accuracy,
           typoCount: comp.typoCount,
           validStrokes: comp.validStrokes,
-          elapsedSeconds: finalElapsed
+          elapsedSeconds: finalElapsed,
+          isCompleted
         }, (res) => {
           showResultScreen({
             cpm,
             accuracy: comp.accuracy,
             typoCount: comp.typoCount,
             elapsedSeconds: finalElapsed,
-            rank: res?.rank || 1
+            rank: res?.rank || null,
+            isCompleted
           });
         });
       } else {
@@ -768,31 +1134,42 @@
           accuracy: comp.accuracy,
           typoCount: comp.typoCount,
           elapsedSeconds: finalElapsed,
-          rank: 1
+          rank: isCompleted ? 1 : null,
+          isCompleted
         });
       }
+    }
+
+    function findMyRanking(rankings) {
+      if (!Array.isArray(rankings)) return null;
+      const mySeat = String(myStudent?.seatNumber ?? '').trim();
+      const myName = String(myStudent?.name ?? '').trim();
+      return rankings.find(r =>
+        r.socketId === socket?.id ||
+        (myName && String(r.seatNumber ?? '').trim() === mySeat && String(r.name ?? '').trim() === myName)
+      ) || null;
     }
 
     // 소켓 이벤트: 시험 강제 종료 신호
     if (socket) {
       socket.on('room:test_finished', ({ rankings }) => {
+        if (Array.isArray(rankings)) {
+          latestFinalRankings = rankings;
+        }
         if (isTestRunning) {
-          const inputText = typingInput.value;
-          const comp = HangulUtil.compareText(currentPassage.content, inputText);
-          const elapsedSeconds = Math.max(1, (Date.now() - startTime) / 1000);
-          const cpm = HangulUtil.calculateCPM(comp.validStrokes, elapsedSeconds);
+          const { comp, cpm, elapsedSeconds } = collectCurrentMetrics();
           finishAndSubmitTest(comp, cpm, elapsedSeconds);
         }
 
-        const me = rankings.find(r => r.socketId === socket?.id);
-        if (me) {
-          resultRank.innerText = `${me.finalRank}위 / ${rankings.length}명`;
+        const me = findMyRanking(rankings);
+        if (me && me.finalRank) {
+          resultRank.innerText = `최종 ${me.finalRank}위 / ${rankings.length}명`;
         }
       });
     }
 
     // 결과 화면 표시
-    function showResultScreen({ cpm, accuracy, typoCount, elapsedSeconds, rank }) {
+    function showResultScreen({ cpm, accuracy, typoCount, elapsedSeconds, rank, isCompleted }) {
       screenTest.classList.add('hidden');
       screenResult.classList.remove('hidden');
 
@@ -802,7 +1179,13 @@
       resultAccuracy.innerHTML = `${accuracy}<span class="text-xs font-normal">%</span>`;
       resultTypo.innerHTML = `${typoCount} <span class="text-xs font-normal">개</span>`;
       resultTime.innerText = `${elapsedSeconds}초`;
-      resultRank.innerText = rank ? `완주 ${rank}위` : '집계 중';
+
+      const finalMe = findMyRanking(latestFinalRankings);
+      if (finalMe && finalMe.finalRank) {
+        resultRank.innerText = `최종 ${finalMe.finalRank}위 / ${latestFinalRankings.length}명`;
+      } else {
+        resultRank.innerText = rank ? `완주 ${rank}위 (최종 집계 대기)` : (isCompleted ? '완주 (최종 집계 대기)' : '제출 완료 (집계 중)');
+      }
 
       // 축하 폭죽 효과 터뜨리기!
       try {

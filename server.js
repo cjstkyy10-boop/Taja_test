@@ -89,7 +89,8 @@ io.on('connection', (socket) => {
       isTeacher = true;
 
       const initialPassage = data?.passage || DEFAULT_PRESETS[0];
-      const totalStrokes = HangulUtil.getTotalStrokes(initialPassage.content);
+      const passageText = initialPassage.content || (Array.isArray(initialPassage.words) ? initialPassage.words.join(' ') : '');
+      const totalStrokes = HangulUtil.getTotalStrokes(passageText);
 
       room = {
         pin,
@@ -135,7 +136,8 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const totalStrokes = HangulUtil.getTotalStrokes(passageData.content);
+    const passageText = passageData.content || (Array.isArray(passageData.words) ? passageData.words.join(' ') : '');
+    const totalStrokes = HangulUtil.getTotalStrokes(passageText);
     room.passage = {
       ...passageData,
       totalStrokes
@@ -163,9 +165,12 @@ io.on('connection', (socket) => {
       s.accuracy = 100;
       s.typoCount = 0;
       s.validStrokes = 0;
+      s.elapsedSeconds = 0;
       s.isCompleted = false;
+      s.hasSubmitted = false;
       s.finishTime = null;
       s.rank = null;
+      s.finalRank = null;
     }
 
     io.to(currentRoomPin).emit('room:countdown_started', { countdownSec });
@@ -215,9 +220,12 @@ io.on('connection', (socket) => {
       s.accuracy = 100;
       s.typoCount = 0;
       s.validStrokes = 0;
+      s.elapsedSeconds = 0;
       s.isCompleted = false;
+      s.hasSubmitted = false;
       s.finishTime = null;
       s.rank = null;
+      s.finalRank = null;
     }
 
     io.to(currentRoomPin).emit('room:reset', {
@@ -243,9 +251,9 @@ io.on('connection', (socket) => {
 
   // 7. [학생] 방 참가
   socket.on('student:join', ({ pin, name, seatNumber }, callback) => {
-    const cleanPin = (pin || '').trim();
-    const cleanName = (name || '').trim();
-    const cleanSeat = (seatNumber || '').trim();
+    const cleanPin = String(pin || '').trim();
+    const cleanName = String(name || '').trim();
+    const cleanSeat = String(seatNumber || '-').trim();
 
     if (!cleanPin || !rooms.has(cleanPin)) {
       if (callback) callback({ success: false, message: '유효하지 않은 방 번호(PIN)입니다. 다시 확인해 주세요.' });
@@ -259,35 +267,48 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // 이미 같은 이름과 번호로 접속 중인지 체크 (선택사항, 재접속 허용 고려)
-    let existingAvatar = null;
+    const studentKey = `${cleanSeat}::${cleanName}`;
+
+    // 이미 같은 이름과 번호로 접속 중인지 체크 (중복 입장 완전 방지)
+    let existingStudent = null;
     for (const [sId, s] of room.students.entries()) {
-      if (s.name === cleanName && s.seatNumber === cleanSeat) {
-        existingAvatar = s.avatar;
+      if (`${String(s.seatNumber || '-').trim()}::${String(s.name || '').trim()}` === studentKey) {
+        existingStudent = s;
         room.students.delete(sId);
-        break;
       }
     }
 
-    const avatar = existingAvatar || AVATARS[Math.floor(Math.random() * AVATARS.length)];
+    const avatar = existingStudent?.avatar || AVATARS[Math.floor(Math.random() * AVATARS.length)];
 
     currentRoomPin = cleanPin;
     isTeacher = false;
-    studentData = {
-      socketId: socket.id,
-      name: cleanName,
-      seatNumber: cleanSeat || '-',
-      avatar,
-      progress: 0,
-      cpm: 0,
-      accuracy: 100,
-      typoCount: 0,
-      validStrokes: 0,
-      isCompleted: false,
-      finishTime: null,
-      elapsedSeconds: 0,
-      rank: null
-    };
+
+    if (existingStudent && (room.status === 'in_progress' || room.status === 'finished')) {
+      studentData = {
+        ...existingStudent,
+        socketId: socket.id,
+        studentKey
+      };
+    } else {
+      studentData = {
+        socketId: socket.id,
+        studentKey,
+        name: cleanName,
+        seatNumber: cleanSeat,
+        avatar,
+        progress: 0,
+        cpm: 0,
+        accuracy: 100,
+        typoCount: 0,
+        validStrokes: 0,
+        isCompleted: false,
+        hasSubmitted: false,
+        finishTime: null,
+        elapsedSeconds: 0,
+        rank: null,
+        finalRank: null
+      };
+    }
 
     room.students.set(socket.id, studentData);
     socket.join(cleanPin);
@@ -347,20 +368,34 @@ io.on('connection', (socket) => {
     const student = room.students.get(socket.id);
     if (!student) return;
 
-    student.progress = 100;
+    if (student.hasSubmitted) {
+      if (callback) callback({ success: true, rank: student.rank, student });
+      return;
+    }
+
+    const isCompleted = data.isCompleted !== undefined
+      ? Boolean(data.isCompleted)
+      : ((data.progress || 0) >= 100);
+
+    student.progress = isCompleted ? 100 : Math.min(99, data.progress || student.progress || 0);
     student.cpm = data.cpm || 0;
     student.accuracy = data.accuracy !== undefined ? data.accuracy : 100;
     student.typoCount = data.typoCount || 0;
     student.validStrokes = data.validStrokes || 0;
     student.elapsedSeconds = data.elapsedSeconds || 0;
-    student.isCompleted = true;
+    student.isCompleted = isCompleted;
+    student.hasSubmitted = true;
     student.finishTime = Date.now();
 
-    // 완주 순위 계산 (완료한 학생들 중 순서)
-    const completedCount = Array.from(room.students.values()).filter(s => s.isCompleted).length;
-    student.rank = completedCount;
+    // 완주 순위 계산 (실제 100% 완료한 학생들 중 순서)
+    if (isCompleted) {
+      const completedCount = Array.from(room.students.values()).filter(s => s.isCompleted).length;
+      student.rank = completedCount;
+    } else {
+      student.rank = null;
+    }
 
-    console.log(`[방 ${currentRoomPin}] 학생 완주! ${student.seatNumber}번 ${student.name} - ${student.cpm}타/분, 정확도 ${student.accuracy}%, 오타 ${student.typoCount}개 (완주순위 ${student.rank}위)`);
+    console.log(`[방 ${currentRoomPin}] 학생 제출! ${student.seatNumber}번 ${student.name} - ${student.cpm}타/분, 정확도 ${student.accuracy}%, 오타 ${student.typoCount}개 (${isCompleted ? `완주 ${student.rank}위` : `미완주 ${student.progress}%`})`);
 
     // 학생에게 본인 최종 결과 전송
     if (callback) {
@@ -375,9 +410,9 @@ io.on('connection', (socket) => {
     io.to(room.teacherSocketId).emit('room:student_completed', student);
     io.to(room.teacherSocketId).emit('room:student_list', getStudentList(room));
 
-    // 혹시 모든 접속 학생이 완주했는지 체크
+    // 혹시 모든 접속 학생이 제출 완료했는지 체크
     const allStudents = Array.from(room.students.values());
-    if (allStudents.length > 0 && allStudents.every(s => s.isCompleted)) {
+    if (room.status === 'in_progress' && allStudents.length > 0 && allStudents.every(s => s.hasSubmitted)) {
       console.log(`[방 ${currentRoomPin}] 모든 학생 시험 완료! 자동 종료 처리.`);
       finishRoomTest(room);
     }
@@ -406,14 +441,24 @@ function finishRoomTest(room) {
   room.status = 'finished';
   room.endTime = Date.now();
 
-  // 최종 성적 정렬:
-  // 1순위: 타수(CPM) 높은 순
-  // 2순위: 정확도 높은 순
-  // 3순위: 오타 적은 순
+  // 최종 성적 정렬 (완주 여부 > 진행률 > 타수 > 정확도 > 오타수 > 소요시간 > 번호):
   const rankedList = Array.from(room.students.values()).sort((a, b) => {
-    if (b.cpm !== a.cpm) return b.cpm - a.cpm;
-    if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
-    return a.typoCount - b.typoCount;
+    const aDone = a.isCompleted ? 1 : 0;
+    const bDone = b.isCompleted ? 1 : 0;
+    if (bDone !== aDone) return bDone - aDone;
+    if (!aDone && (b.progress || 0) !== (a.progress || 0)) {
+      return (b.progress || 0) - (a.progress || 0);
+    }
+    if ((b.cpm || 0) !== (a.cpm || 0)) return (b.cpm || 0) - (a.cpm || 0);
+    if ((b.accuracy || 0) !== (a.accuracy || 0)) return (b.accuracy || 0) - (a.accuracy || 0);
+    if ((a.typoCount || 0) !== (b.typoCount || 0)) return (a.typoCount || 0) - (b.typoCount || 0);
+    const aTime = (typeof a.elapsedSeconds === 'number' && a.elapsedSeconds > 0) ? a.elapsedSeconds : 999999;
+    const bTime = (typeof b.elapsedSeconds === 'number' && b.elapsedSeconds > 0) ? b.elapsedSeconds : 999999;
+    if (aTime !== bTime) return aTime - bTime;
+    const aSeat = parseInt(a.seatNumber, 10);
+    const bSeat = parseInt(b.seatNumber, 10);
+    if (!isNaN(aSeat) && !isNaN(bSeat) && aSeat !== bSeat) return aSeat - bSeat;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
   });
 
   // 최종 등수 부여
@@ -437,6 +482,7 @@ function finishRoomTest(room) {
 function getStudentList(room) {
   return Array.from(room.students.values()).map(s => ({
     socketId: s.socketId,
+    studentKey: s.studentKey || `${String(s.seatNumber || '-').trim()}::${String(s.name || '').trim()}`,
     name: s.name,
     seatNumber: s.seatNumber,
     avatar: s.avatar,
@@ -445,7 +491,9 @@ function getStudentList(room) {
     accuracy: s.accuracy,
     typoCount: s.typoCount,
     validStrokes: s.validStrokes,
+    elapsedSeconds: s.elapsedSeconds || 0,
     isCompleted: s.isCompleted,
+    hasSubmitted: Boolean(s.hasSubmitted),
     rank: s.rank,
     finalRank: s.finalRank
   }));

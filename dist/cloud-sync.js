@@ -10,23 +10,86 @@
     'wss://broker.hivemq.com:8884/mqtt'
   ];
 
+  // 학생 고유 식별 키 (번호 + 이름 정규화)
+  function getStudentKey(student) {
+    if (!student) return '';
+    const seat = String(student.seatNumber ?? '-').trim();
+    const name = String(student.name ?? '').trim();
+    return `${seat}::${name}`;
+  }
+
+  // 공정하고 일관된 최종 순위 정렬 함수 (선생님 화면과 공용)
+  function sortTypingRankings(students) {
+    return [...(students || [])].sort((a, b) => {
+      // 1순위: 완주 여부 (완주자가 미완주자보다 상위)
+      const aDone = a.isCompleted ? 1 : 0;
+      const bDone = b.isCompleted ? 1 : 0;
+      if (bDone !== aDone) return bDone - aDone;
+
+      // 2순위: 미완주자끼리는 진행률(%) 높은 순
+      if (!aDone && (b.progress || 0) !== (a.progress || 0)) {
+        return (b.progress || 0) - (a.progress || 0);
+      }
+
+      // 3순위: 타자 속도(CPM) 높은 순
+      if ((b.cpm || 0) !== (a.cpm || 0)) return (b.cpm || 0) - (a.cpm || 0);
+
+      // 4순위: 정확도(%) 높은 순
+      if ((b.accuracy || 0) !== (a.accuracy || 0)) return (b.accuracy || 0) - (a.accuracy || 0);
+
+      // 5순위: 오타 수 적은 순
+      if ((a.typoCount || 0) !== (b.typoCount || 0)) return (a.typoCount || 0) - (b.typoCount || 0);
+
+      // 6순위: 소요 시간 짧은 순 (완주 동점 시 빠른 완주자 우선)
+      const aTime = (typeof a.elapsedSeconds === 'number' && a.elapsedSeconds > 0) ? a.elapsedSeconds : 999999;
+      const bTime = (typeof b.elapsedSeconds === 'number' && b.elapsedSeconds > 0) ? b.elapsedSeconds : 999999;
+      if (aTime !== bTime) return aTime - bTime;
+
+      // 7순위: 번호 오름차순 (완전 동점 시에도 순서 흔들림 방지)
+      const aSeat = parseInt(a.seatNumber, 10);
+      const bSeat = parseInt(b.seatNumber, 10);
+      if (!isNaN(aSeat) && !isNaN(bSeat) && aSeat !== bSeat) return aSeat - bSeat;
+
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+    });
+  }
+
+  window.getStudentKey = getStudentKey;
+  window.sortTypingRankings = sortTypingRankings;
+
+  // 탭별 고정 clientId 유지 (새로고침 시 유령 중복 ID 생성 방지)
+  function getStableClientId() {
+    try {
+      let id = sessionStorage.getItem('hc_tab_client_id');
+      if (!id) {
+        id = 'hc_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+        sessionStorage.setItem('hc_tab_client_id', id);
+      }
+      return id;
+    } catch (e) {
+      return 'hc_' + Math.random().toString(36).substring(2, 10);
+    }
+  }
+
   window.initCloudBridge = function(localSocket) {
-    const clientId = 'hc_' + Math.random().toString(36).substring(2, 10);
+    const clientId = getStableClientId();
     const listeners = new Map();
     const clients = [];
     const seenMsgIds = new Set();
     let isCloudConnected = false;
     let ntfyEventSource = null;
     let ntfySubscribedPin = null;
+    let countdownTimer = null;
 
     let currentPin = null;
     let role = null; // 'teacher' | 'student'
+    let hasJoinedAck = false;
     let roomState = {
       pin: null,
       status: 'waiting',
       passage: null,
       startTime: null,
-      students: new Map()
+      students: new Map() // studentKey -> studentObj (완벽한 1인 1계정 보장)
     };
     let myStudentInfo = null;
 
@@ -52,12 +115,19 @@
       return false;
     }
 
+    function findStudentBySocketId(socketId) {
+      for (const s of roomState.students.values()) {
+        if (s.socketId === socketId) return s;
+      }
+      return null;
+    }
+
     // 1) 다중 WSS MQTT 브로커 동시 연결
     if (typeof mqtt !== 'undefined') {
       BROKERS.forEach((brokerUrl) => {
         try {
           const c = mqtt.connect(brokerUrl, {
-            clientId: clientId + '_' + Math.random().toString(36).substring(2, 5),
+            clientId: clientId + '_' + Math.random().toString(36).substring(2, 6),
             clean: true,
             connectTimeout: 5000,
             reconnectPeriod: 3000
@@ -75,7 +145,10 @@
             } else if (currentPin && role === 'student' && myStudentInfo) {
               c.subscribe(`hc2026/${currentPin}/to_students`, { qos: 0 });
               c.subscribe(`hc2026/${currentPin}/state`, { qos: 0 });
-              publishToTeacher(currentPin, 'student:join', myStudentInfo);
+              // 아직 입장 승인을 못 받은 경우에만 join 재전송 (이미 입장 완료 후 브로커 추가 연결 시 중복 방지)
+              if (!hasJoinedAck) {
+                publishToTeacher(currentPin, 'student:join', myStudentInfo, false);
+              }
             }
           });
 
@@ -194,31 +267,40 @@
         const { type, payload, senderId } = msg;
 
         if (type === 'student:join') {
-          let existingAvatar = null;
-          for (const [sId, s] of roomState.students.entries()) {
-            if (s.name === payload.name && s.seatNumber === payload.seatNumber) {
-              existingAvatar = s.avatar;
-              roomState.students.delete(sId);
-              break;
-            }
+          const cleanName = String(payload?.name || '').trim();
+          const cleanSeat = String(payload?.seatNumber || '-').trim();
+          if (!cleanName) return;
+
+          const studentKey = getStudentKey({ seatNumber: cleanSeat, name: cleanName });
+          const existing = roomState.students.get(studentKey);
+
+          let studentData;
+          if (existing && (roomState.status === 'in_progress' || roomState.status === 'finished')) {
+            // 시험 진행 중 재접속 시 기존 성적/진행률 유지 + socketId만 갱신
+            existing.socketId = senderId;
+            studentData = existing;
+          } else {
+            const avatar = existing?.avatar || AVATARS[Math.floor(Math.random() * AVATARS.length)];
+            studentData = {
+              socketId: senderId,
+              studentKey,
+              name: cleanName,
+              seatNumber: cleanSeat,
+              avatar,
+              progress: 0,
+              cpm: 0,
+              accuracy: 100,
+              typoCount: 0,
+              validStrokes: 0,
+              isCompleted: false,
+              hasSubmitted: false,
+              finishTime: null,
+              elapsedSeconds: 0,
+              rank: null,
+              finalRank: null
+            };
+            roomState.students.set(studentKey, studentData);
           }
-          const avatar = existingAvatar || AVATARS[Math.floor(Math.random() * AVATARS.length)];
-          const studentData = {
-            socketId: senderId,
-            name: payload.name,
-            seatNumber: payload.seatNumber || '-',
-            avatar,
-            progress: 0,
-            cpm: 0,
-            accuracy: 100,
-            typoCount: 0,
-            validStrokes: 0,
-            isCompleted: false,
-            finishTime: null,
-            elapsedSeconds: 0,
-            rank: null
-          };
-          roomState.students.set(senderId, studentData);
 
           publishToStudents(currentPin, 'student:join_ack', {
             success: true,
@@ -230,8 +312,8 @@
 
           triggerLocalEvent('room:student_list', Array.from(roomState.students.values()));
         } else if (type === 'student:typing_progress') {
-          const student = roomState.students.get(senderId);
-          if (student && !student.isCompleted) {
+          const student = findStudentBySocketId(senderId) || (payload?.studentKey ? roomState.students.get(payload.studentKey) : null);
+          if (student && !student.isCompleted && !student.hasSubmitted) {
             student.progress = payload.progress || 0;
             student.cpm = payload.cpm || 0;
             student.accuracy = payload.accuracy !== undefined ? payload.accuracy : 100;
@@ -240,7 +322,8 @@
             student.elapsedSeconds = payload.elapsedSeconds || 0;
 
             triggerLocalEvent('room:student_progress', {
-              socketId: senderId,
+              socketId: student.socketId,
+              studentKey: student.studentKey,
               name: student.name,
               seatNumber: student.seatNumber,
               avatar: student.avatar,
@@ -254,19 +337,38 @@
             });
           }
         } else if (type === 'student:submit_test') {
-          const student = roomState.students.get(senderId);
+          const student = findStudentBySocketId(senderId) || (payload?.studentKey ? roomState.students.get(payload.studentKey) : null);
           if (student) {
-            student.progress = 100;
+            // 이미 제출 처리된 학생의 중복 패킷이면 기존 결과로 ack만 재전송
+            if (student.hasSubmitted) {
+              publishToStudents(currentPin, 'student:submit_ack', {
+                success: true,
+                rank: student.rank,
+                student
+              }, senderId, true);
+              return;
+            }
+
+            const isCompleted = payload.isCompleted !== undefined
+              ? Boolean(payload.isCompleted)
+              : ((payload.progress || 0) >= 100);
+
+            student.progress = isCompleted ? 100 : Math.min(99, payload.progress || student.progress || 0);
             student.cpm = payload.cpm || 0;
             student.accuracy = payload.accuracy !== undefined ? payload.accuracy : 100;
             student.typoCount = payload.typoCount || 0;
             student.validStrokes = payload.validStrokes || 0;
             student.elapsedSeconds = payload.elapsedSeconds || 0;
-            student.isCompleted = true;
+            student.isCompleted = isCompleted;
+            student.hasSubmitted = true;
             student.finishTime = Date.now();
 
-            const completedCount = Array.from(roomState.students.values()).filter(s => s.isCompleted).length;
-            student.rank = completedCount;
+            if (isCompleted) {
+              const completedCount = Array.from(roomState.students.values()).filter(s => s.isCompleted).length;
+              student.rank = completedCount;
+            } else {
+              student.rank = null;
+            }
 
             publishToStudents(currentPin, 'student:submit_ack', {
               success: true,
@@ -278,7 +380,7 @@
             triggerLocalEvent('room:student_list', Array.from(roomState.students.values()));
 
             const allStudents = Array.from(roomState.students.values());
-            if (allStudents.length > 0 && allStudents.every(s => s.isCompleted)) {
+            if (roomState.status === 'in_progress' && allStudents.length > 0 && allStudents.every(s => s.hasSubmitted)) {
               finishCloudTest();
             }
           }
@@ -297,6 +399,7 @@
           if (targetId && targetId !== clientId) return;
 
           if (type === 'student:join_ack') {
+            hasJoinedAck = true;
             if (window._pendingJoinCallback) {
               const cb = window._pendingJoinCallback;
               window._pendingJoinCallback = null;
@@ -317,12 +420,15 @@
 
     function finishCloudTest() {
       roomState.status = 'finished';
-      const rankedList = Array.from(roomState.students.values()).sort((a, b) => {
-        if ((b.cpm || 0) !== (a.cpm || 0)) return (b.cpm || 0) - (a.cpm || 0);
-        if ((b.accuracy || 0) !== (a.accuracy || 0)) return (b.accuracy || 0) - (a.accuracy || 0);
-        return (a.typoCount || 0) - (b.typoCount || 0);
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+
+      const rankedList = sortTypingRankings(Array.from(roomState.students.values()));
+      rankedList.forEach((s, idx) => {
+        s.finalRank = idx + 1;
       });
-      rankedList.forEach((s, idx) => s.finalRank = idx + 1);
 
       const finishPayload = {
         rankings: rankedList,
@@ -334,7 +440,9 @@
     }
 
     const hybridSocket = {
-      id: localSocket?.id || clientId,
+      get id() {
+        return (localSocket && localSocket.connected && localSocket.id) ? localSocket.id : clientId;
+      },
       on: function(event, callback) {
         if (!listeners.has(event)) listeners.set(event, []);
         listeners.get(event).push(callback);
@@ -343,17 +451,20 @@
         }
       },
       emit: function(event, data, callback) {
-        if (localSocket && localSocket.connected) {
-          // student:join이나 student:submit_test는 로컬과 클라우드 중 먼저 성공하는 쪽이 응답하도록 래핑
-          if (event === 'student:join' || event === 'student:submit_test') {
-            localSocket.emit(event, data, (res) => {
-              window._pendingJoinCallback = null;
-              window._pendingSubmitCallback = null;
-              if (callback) callback(res);
-            });
-          } else {
-            localSocket.emit(event, data, callback);
-          }
+        const hasLocal = Boolean(localSocket && localSocket.connected);
+
+        // 학생 측에서 로컬 Socket.IO 서버에 직접 연결되어 있으면 클라우드 브릿지로 중복 전송하지 않음!
+        if (hasLocal && (event === 'student:join' || event === 'student:typing_progress' || event === 'student:submit_test')) {
+          localSocket.emit(event, data, (res) => {
+            window._pendingJoinCallback = null;
+            window._pendingSubmitCallback = null;
+            if (callback) callback(res);
+          });
+          return;
+        }
+
+        if (hasLocal) {
+          localSocket.emit(event, data, callback);
         }
 
         if (event === 'teacher:create_room') {
@@ -361,72 +472,118 @@
           currentPin = data?.pin || Math.floor(100000 + Math.random() * 900000).toString();
           roomState.pin = currentPin;
           roomState.passage = data?.passage;
-          roomState.status = 'waiting';
+          if (!roomState.status) roomState.status = 'waiting';
           subscribeTeacherTopics(currentPin);
           publishRoomState();
 
-          if (callback && (!localSocket || !localSocket.connected)) {
+          if (callback && !hasLocal) {
             callback({
               success: true,
               pin: currentPin,
               passage: roomState.passage,
-              status: 'waiting',
+              status: roomState.status,
               students: Array.from(roomState.students.values()),
               localIps: [window.location.hostname || 'localhost'],
-              port: window.location.port || '3000'
+              port: window.location.port || (window.location.protocol === 'https:' ? '443' : '3000')
             });
           }
         } else if (event === 'teacher:update_passage') {
           roomState.passage = data;
           publishRoomState();
           publishToStudents(currentPin, 'room:passage_updated', data, null, true);
-          if (callback && (!localSocket || !localSocket.connected)) {
+          if (callback && !hasLocal) {
             callback({ success: true, passage: data });
           }
         } else if (event === 'teacher:start_countdown') {
           const countdownSec = data || 3;
+          if (countdownTimer) clearInterval(countdownTimer);
           roomState.status = 'countdown';
           for (const s of roomState.students.values()) {
-            s.progress = 0; s.cpm = 0; s.accuracy = 100; s.typoCount = 0; s.isCompleted = false; s.rank = null;
+            s.progress = 0;
+            s.cpm = 0;
+            s.accuracy = 100;
+            s.typoCount = 0;
+            s.validStrokes = 0;
+            s.elapsedSeconds = 0;
+            s.isCompleted = false;
+            s.hasSubmitted = false;
+            s.finishTime = null;
+            s.rank = null;
+            s.finalRank = null;
           }
           publishToStudents(currentPin, 'room:countdown_started', { countdownSec }, null, true);
 
           let count = countdownSec;
-          const timer = setInterval(() => {
+          countdownTimer = setInterval(() => {
             count--;
             if (count > 0) {
               publishToStudents(currentPin, 'room:countdown_tick', { count }, null, false);
             } else {
-              clearInterval(timer);
+              clearInterval(countdownTimer);
+              countdownTimer = null;
               roomState.status = 'in_progress';
               roomState.startTime = Date.now();
               publishRoomState();
               publishToStudents(currentPin, 'room:test_started', { startTime: roomState.startTime }, null, true);
-              if (!localSocket || !localSocket.connected) {
+              if (!hasLocal) {
                 triggerLocalEvent('room:test_started', { startTime: roomState.startTime });
               }
             }
           }, 1000);
         } else if (event === 'teacher:finish_test') {
-          finishCloudTest();
+          // 로컬 서버가 연결된 경우 로컬 서버에서 room:test_finished를 보내고, 클라우드 학생에게도 전파
+          if (!hasLocal) {
+            finishCloudTest();
+          } else if (roomState.students.size > 0) {
+            // 하이브리드 환경: 클라우드 접속 학생에게만 종료 신호 전파
+            roomState.status = 'finished';
+            const rankedList = sortTypingRankings(Array.from(roomState.students.values()));
+            rankedList.forEach((s, idx) => s.finalRank = idx + 1);
+            publishToStudents(currentPin, 'room:test_finished', {
+              rankings: rankedList,
+              totalStudents: rankedList.length,
+              endTime: Date.now()
+            }, null, true);
+          }
         } else if (event === 'teacher:reset_room') {
+          if (countdownTimer) {
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+          }
           roomState.status = 'waiting';
+          roomState.startTime = null;
           for (const s of roomState.students.values()) {
-            s.progress = 0; s.cpm = 0; s.accuracy = 100; s.typoCount = 0; s.isCompleted = false; s.rank = null;
+            s.progress = 0;
+            s.cpm = 0;
+            s.accuracy = 100;
+            s.typoCount = 0;
+            s.validStrokes = 0;
+            s.elapsedSeconds = 0;
+            s.isCompleted = false;
+            s.hasSubmitted = false;
+            s.finishTime = null;
+            s.rank = null;
+            s.finalRank = null;
           }
           publishRoomState();
           publishToStudents(currentPin, 'room:reset', { passage: roomState.passage }, null, true);
         } else if (event === 'teacher:kick_student') {
           const targetId = data;
-          roomState.students.delete(targetId);
-          publishToStudents(currentPin, 'student:kicked', {}, targetId, true);
+          for (const [key, s] of roomState.students.entries()) {
+            if (s.socketId === targetId || key === targetId) {
+              roomState.students.delete(key);
+              publishToStudents(currentPin, 'student:kicked', {}, s.socketId, true);
+              break;
+            }
+          }
         } else if (event === 'student:join') {
           role = 'student';
-          currentPin = (data?.pin || '').trim();
+          hasJoinedAck = false;
+          currentPin = String(data?.pin || '').trim();
           myStudentInfo = {
             pin: currentPin,
-            name: (data?.name || '').trim(),
-            seatNumber: (data?.seatNumber || '-').trim()
+            name: String(data?.name || '').trim(),
+            seatNumber: String(data?.seatNumber || '-').trim()
           };
           subscribeStudentTopics(currentPin);
 
@@ -453,17 +610,23 @@
             }
           }, 5000);
         } else if (event === 'student:typing_progress') {
-          publishToTeacher(currentPin, 'student:typing_progress', data, false);
+          const enriched = myStudentInfo
+            ? { ...data, studentKey: getStudentKey(myStudentInfo) }
+            : data;
+          publishToTeacher(currentPin, 'student:typing_progress', enriched, false);
         } else if (event === 'student:submit_test') {
+          const enriched = myStudentInfo
+            ? { ...data, studentKey: getStudentKey(myStudentInfo) }
+            : data;
           window._pendingSubmitCallback = callback;
-          publishToTeacher(currentPin, 'student:submit_test', data, true);
+          publishToTeacher(currentPin, 'student:submit_test', enriched, true);
           setTimeout(() => {
             if (window._pendingSubmitCallback) {
               const cb = window._pendingSubmitCallback;
               window._pendingSubmitCallback = null;
-              cb({ success: true, rank: 1, student: data });
+              cb({ success: true, rank: null, student: enriched });
             }
-          }, 2000);
+          }, 2500);
         }
       }
     };
